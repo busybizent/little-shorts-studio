@@ -1,0 +1,85 @@
+import bpy, math, os, random
+from mathutils import Vector
+from math import sin, cos
+bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
+def mat(name,c):
+ m=bpy.data.materials.new(name);m.diffuse_color=(*c,1);m.use_nodes=True;m.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value=(*c,1);return m
+fur=mat('Ginger',(0.85,.28,.055));cream=mat('Cream',(1,.79,.48));dark=mat('Eyes',(.025,.018,.025));white=mat('White',(1,1,1));pink=mat('Pink',(.8,.22,.27));grass=mat('Grass',(.17,.46,.22));leaf=mat('Leaf',(.12,.35,.16));wood=mat('Wood',(.32,.16,.08))
+def ball(name,p,s,m,parent=None):
+ bpy.ops.mesh.primitive_uv_sphere_add(segments=32,ring_count=16,location=p);o=bpy.context.object;o.name=name;o.scale=s;o.data.materials.append(m)
+ for f in o.data.polygons:f.use_smooth=True
+ if parent:o.parent=parent
+ return o
+root=bpy.data.objects.new('Cat rig',None);bpy.context.collection.objects.link(root)
+ball('Body',(0,0,1.15),(.57,.43,.72),fur,root)
+ball('Belly',(0,-.36,1.13),(.38,.13,.47),cream,root)
+head=ball('Head',(0,0,2.05),(.69,.52,.59),fur,root)
+for x in [-.43,.43]:
+ bpy.ops.mesh.primitive_cone_add(vertices=32,radius1=.27,radius2=.035,depth=.62,location=(x,0,2.65));o=bpy.context.object;o.data.materials.append(fur);o.parent=root
+for x in [-.25,.25]:
+ ball('Eye white',(x,-.46,2.13),(.19,.11,.23),white,root);ball('Pupil',(x,-.55,2.13),(.105,.045,.15),dark,root);ball('Glint',(x-.035,-.59,2.19),(.035,.02,.04),white,root)
+ ball('Muzzle',(x*.5,-.49,1.87),(.23,.15,.17),cream,root)
+ball('Nose',(0,-.64,1.98),(.11,.07,.07),pink,root)
+arms=[]
+for x in [-.58,.58]:
+ arms.append(ball('Arm',(x,0,1.25),(.19,.2,.46),fur,root))
+ ball('Foot',(x*.55,-.12,.38),(.25,.33,.23),cream,root)
+for k in range(8):
+ ball('Tail',(0.46+k*.11,.32+k*.07,1.0+.065*k*k/2),(.15,.15,.18),fur,root)
+bpy.ops.mesh.primitive_plane_add(size=200);bpy.context.object.data.materials.append(grass)
+random.seed(7)
+for i in range(22):
+ x=random.uniform(-12,12);y=random.uniform(3,20)
+ ball('Trunk',(x,y,1.2),(.22,.22,1.2),wood);ball('Crown',(x,y,2.7),(1,1,1.5),leaf)
+for i in range(35):
+ x=random.uniform(-8,8);y=random.uniform(-3,9);ball('Flower',(x,y,.13),(.13,.13,.12),pink if i%2 else cream)
+def aim(o,p):o.rotation_euler=(Vector(p)-o.location).to_track_quat('-Z','Y').to_euler()
+bpy.ops.object.camera_add(location=(4,-8,3.4));cam=bpy.context.object;aim(cam,(0,0,1.5));bpy.context.scene.camera=cam;cam.data.lens=43
+for loc,power,size in [(( -4,-5,7),1800,5),((4,1,6),2200,4)]:
+ bpy.ops.object.light_add(type='AREA',location=loc);o=bpy.context.object;o.data.energy=power;o.data.shape='DISK';o.data.size=size;aim(o,(0,0,1))
+
+blue=mat('Dragon blue',(.03,.48,.95)); gold=mat('Gold',(1,.65,.03))
+dragon=bpy.data.objects.new('Dragon',None);bpy.context.collection.objects.link(dragon)
+ball('Dragon body',(0,0,.85),(.48,.38,.58),blue,dragon)
+ball('Dragon head',(0,0,1.65),(.55,.45,.48),blue,dragon)
+for x in [-.23,.23]:
+ ball('Dragon eye',(x,-.4,1.72),(.15,.09,.19),white,dragon)
+ ball('Dragon pupil',(x,-.48,1.72),(.07,.04,.12),dark,dragon)
+ ball('Wing',(x*2.4,.18,1.05),(.35,.12,.45),gold,dragon)
+mouth=ball('Milo mouth',(0,-.61,1.77),(.12,.045,.05),dark,root)
+dm=ball('Dragon mouth',(0,-.43,1.48),(.12,.05,.05),dark,dragon)
+colors=[(1,.03,.06),(1,.35,.02),(1,.85,.02),(.04,.85,.2),(.04,.35,1),(.65,.06,1)]
+arcs=[]
+for j,c in enumerate(colors):
+ curve=bpy.data.curves.new('Rainbow','CURVE');curve.dimensions='3D';curve.bevel_depth=.075;curve.bevel_resolution=3
+ sp=curve.splines.new('POLY');sp.points.add(60)
+ for i,p in enumerate(sp.points):
+  a=math.pi*i/60;r=2.7-j*.16;p.co=(r*cos(a),2.8,1+r*sin(a),1)
+ o=bpy.data.objects.new('Rainbow',curve);bpy.context.collection.objects.link(o);curve.materials.append(mat('Rainbow'+str(j),c));arcs.append(o)
+for i in range(18):
+ x=random.uniform(-6,6);y=random.uniform(1,6)
+ ball('Candy mushroom stem',(x,y,.3),(.12,.12,.3),cream)
+ ball('Candy mushroom cap',(x,y,.6),(.35,.35,.2),mat('Candy'+str(i),colors[i%6]))
+scene=bpy.context.scene
+try: scene.render.engine='BLENDER_EEVEE_NEXT'
+except: scene.render.engine='BLENDER_EEVEE'
+scene.world.use_nodes=True;scene.world.node_tree.nodes['Background'].inputs[0].default_value=(.35,.55,.85,1)
+scene.world.node_tree.nodes['Background'].inputs[1].default_value=.6
+scene.view_settings.view_transform='Standard'
+scene.render.resolution_x=540;scene.render.resolution_y=960;scene.render.resolution_percentage=100;scene.render.fps=12
+import json
+shots=json.load(open('pilot_timing.json'))
+frame=1
+for j,shot in enumerate(shots):
+ n=shot['frames']
+ for k in range(n):
+  t=k/12
+  root.location=(-.8+.12*sin(t*3),0,.05*abs(sin(t*5)))
+  dragon.location=(.85,.15,.07*abs(sin(t*4)))
+  root.rotation_euler.z=.12*sin(t*2);dragon.rotation_euler.z=-.12*sin(t*2)
+  for i,a in enumerate(arms):a.rotation_euler.y=.35*sin(t*4+i*math.pi)
+  mouth.scale.z=.045+(.07*abs(sin(t*15)) if shot['speaker']=='Milo' else 0)
+  dm.scale.z=.045+(.07*abs(sin(t*15)) if shot['speaker']=='Pip' else 0)
+  for i,o in enumerate(arcs):o.hide_render=(j<2 or (j==2 and i>2))
+  cam.location=(.3*sin(t*.7)+(.65 if j%2 else -.65),-8.5,3.1);aim(cam,(0,0,1.8 if j<3 else 2.1));cam.data.lens=35 if j<3 else 30
+  scene.render.filepath=os.path.abspath('pilot_frames/%05d.png'%frame);bpy.ops.render.render(write_still=True);frame+=1
