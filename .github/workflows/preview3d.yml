@@ -1,0 +1,23 @@
+name: 3D Animation Preview
+on:
+  push:
+    paths:
+      - '.github/workflows/preview3d.yml'
+      - 'render3d.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y blender ffmpeg
+      - run: blender -b -t 4 --python-exit-code 1 --python render3d.py
+      - run: ffmpeg -y -framerate 24 -i preview3d/frame-%04d.png -c:v libx264 -pix_fmt yuv420p preview.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 3d-preview
+          path: preview.mp4
+          retention-days: 7
