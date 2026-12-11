@@ -1,0 +1,64 @@
+name: Rainbow Full Pilot Benchmark
+on:
+  push:
+    paths:
+      - '.github/workflows/pilot-benchmark.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rainbow-full-pilot-benchmark
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y blender ffmpeg espeak-ng fonts-dejavu-core libegl1 libegl-mesa0 libgl1-mesa-dri libglx-mesa0
+      - run: pip install kokoro soundfile numpy
+      - name: Prepare full pilot
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          a=Path('pilot_audio.py').read_text()
+          a=a.replace('music[start:start+len(t)]=.035','music[start:start+len(t)]=.018')
+          Path('opening_audio.py').write_text(a)
+          s=Path('pilot3d.py').read_text()
+          s=s.replace('resolution_x=540','resolution_x=270').replace('resolution_y=960','resolution_y=480')
+          s=s.replace("import json\nshots=", "if hasattr(scene, 'eevee') and hasattr(scene.eevee, 'taa_render_samples'): scene.eevee.taa_render_samples=8\nimport json\nshots=")
+          s=s.replace('1800,5','1100,5').replace('2200,4','1400,4')
+          s=s.replace("(.17,.46,.22)","(.045,.48,.10)").replace("(.12,.35,.16)","(.025,.32,.12)")
+          s=s.replace("cam.data.lens=35 if j<3 else 30","cam.data.lens=[35,42,37,42,29][j]")
+          s=s.replace(".35*sin(t*4+i*math.pi)",".55*sin(t*4+i*math.pi)")
+          Path('opening_render.py').write_text(s)
+          PY
+          python opening_audio.py
+      - name: Render and measure
+        run: time blender -b -t 4 --python-exit-code 1 --python opening_render.py
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          EGL_PLATFORM: surfaceless
+      - name: Encode and validate
+        run: |
+          ffmpeg -y -framerate 12 -i pilot_frames/%05d.png -i pilot.wav -vf "subtitles=pilot.srt:force_style='FontSize=15,Alignment=2,MarginV=24',fps=24" -c:v libx264 -pix_fmt yuv420p -c:a aac -movflags +faststart -shortest rainbow-pilot-benchmark.mp4
+          ffprobe -v error -show_streams -show_format rainbow-pilot-benchmark.mp4 > verification.txt
+          ffmpeg -v error -xerror -i rainbow-pilot-benchmark.mp4 -f null -
+          ffmpeg -hide_banner -i rainbow-pilot-benchmark.mp4 -af volumedetect -vn -f null - 2>> verification.txt
+          ffmpeg -hide_banner -i rainbow-pilot-benchmark.mp4 -vf "signalstats,metadata=print:file=colour.txt" -an -f null -
+          ffmpeg -y -ss 2 -i rainbow-pilot-benchmark.mp4 -frames:v 1 pilot-still.png
+          cat verification.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rainbow-pilot-benchmark
+          path: |
+            rainbow-pilot-benchmark.mp4
+            pilot-still.png
+            verification.txt
+            colour.txt
+            pilot.srt
+            pilot_timing.json
+          if-no-files-found: error
