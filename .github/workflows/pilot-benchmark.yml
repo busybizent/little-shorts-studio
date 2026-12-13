@@ -34,6 +34,13 @@ jobs:
           s=s.replace("(.17,.46,.22)","(.045,.48,.10)").replace("(.12,.35,.16)","(.025,.32,.12)")
           s=s.replace("cam.data.lens=35 if j<3 else 30","cam.data.lens=[35,42,37,42,29][j]")
           s=s.replace(".35*sin(t*4+i*math.pi)",".55*sin(t*4+i*math.pi)")
+          # V2: shot-specific acting and camera blocking, preserving the baseline script.
+          s=s.replace("root.location=(-.8+.12*sin(t*3),0,.05*abs(sin(t*5)))", "root.location=(-.8+[.05,.12,.32,.08,.18][j]*sin(t*[2,3,2,3,4][j]),0,[.025,.04,.13,.05,.16][j]*abs(sin(t*5)))")
+          s=s.replace("dragon.location=(.85,.15,.07*abs(sin(t*4)))", "dragon.location=(.85+.12*sin(t*2+j),.15,[.025,.12,.06,.15,.12][j]*abs(sin(t*4)))")
+          s=s.replace("root.rotation_euler.z=.12*sin(t*2);dragon.rotation_euler.z=-.12*sin(t*2)", "root.rotation_euler.z=[.22,.35,.18,.25,.10][j]*sin(t*2);dragon.rotation_euler.z=-.22*sin(t*2+j);root.rotation_euler.y=.07*sin(t*3)")
+          s=s.replace(".55*sin(t*4+i*math.pi)", "[.18,.35,.65,.40,.60][j]*sin(t*4+i*math.pi)+([-.15,.05,.20,.10,.25][j] if i==0 else 0)")
+          s=s.replace("cam.location=(.3*sin(t*.7)+(.65 if j%2 else -.65),-8.5,3.1);aim(cam,(0,0,1.8 if j<3 else 2.1))", "cam.location=([-.8,1.0,-1.25,.65,0][j]+.22*sin(t*.7),[-8.5,-8.2,-8.8,-8.4,-9.1][j],[3.1,2.7,3.5,2.9,3.6][j]);aim(cam,([-.35,.30,0,.15,0][j],0,[1.8,1.65,1.9,1.8,2.1][j]))")
+          compile(s, 'opening_render.py', 'exec')
           Path('opening_render.py').write_text(s)
           PY
           python opening_audio.py
@@ -44,18 +51,18 @@ jobs:
           EGL_PLATFORM: surfaceless
       - name: Encode and validate
         run: |
-          ffmpeg -y -framerate 12 -i pilot_frames/%05d.png -i pilot.wav -vf "subtitles=pilot.srt:force_style='FontSize=15,Alignment=2,MarginV=24',fps=24" -c:v libx264 -pix_fmt yuv420p -c:a aac -movflags +faststart -shortest rainbow-pilot-benchmark.mp4
-          ffprobe -v error -show_streams -show_format rainbow-pilot-benchmark.mp4 > verification.txt
-          ffmpeg -v error -xerror -i rainbow-pilot-benchmark.mp4 -f null -
-          ffmpeg -hide_banner -i rainbow-pilot-benchmark.mp4 -af volumedetect -vn -f null - 2>> verification.txt
-          ffmpeg -hide_banner -i rainbow-pilot-benchmark.mp4 -vf "signalstats,metadata=print:file=colour.txt" -an -f null -
-          ffmpeg -y -ss 2 -i rainbow-pilot-benchmark.mp4 -frames:v 1 pilot-still.png
+          ffmpeg -y -framerate 12 -i pilot_frames/%05d.png -i pilot.wav -vf "subtitles=pilot.srt:force_style='FontSize=15,Alignment=2,MarginV=24',fps=24" -c:v libx264 -pix_fmt yuv420p -c:a aac -movflags +faststart -shortest rainbow-pilot-v2.mp4
+          ffprobe -v error -show_streams -show_format rainbow-pilot-v2.mp4 > verification.txt
+          ffmpeg -v error -xerror -i rainbow-pilot-v2.mp4 -f null -
+          ffmpeg -hide_banner -i rainbow-pilot-v2.mp4 -af volumedetect -vn -f null - 2>> verification.txt
+          ffmpeg -hide_banner -i rainbow-pilot-v2.mp4 -vf "signalstats,metadata=print:file=colour.txt" -an -f null -
+          ffmpeg -y -ss 2 -i rainbow-pilot-v2.mp4 -frames:v 1 pilot-still.png
           cat verification.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: rainbow-pilot-benchmark
+          name: rainbow-pilot-v2
           path: |
-            rainbow-pilot-benchmark.mp4
+            rainbow-pilot-v2.mp4
             pilot-still.png
             verification.txt
             colour.txt
