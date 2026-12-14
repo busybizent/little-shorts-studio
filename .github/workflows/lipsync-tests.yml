@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'lipsync.py'
+      - 'prepare_lipsync.py'
       - 'tests/**'
       - '.github/workflows/lipsync-tests.yml'
   workflow_dispatch:
@@ -16,5 +17,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Validate adapter
+      - name: Compile lip-sync tools
+        run: python -m py_compile lipsync.py prepare_lipsync.py
+      - name: Validate adapter and Rhubarb preparation
         run: python -m unittest discover -s tests -v
+      - name: Check preparation CLI
+        run: python prepare_lipsync.py --help
