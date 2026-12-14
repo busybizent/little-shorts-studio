@@ -85,7 +85,7 @@ for j,shot in enumerate(shots):
    cue=cues[frame-1] if frame-1 < len(cues) else {'width':1.0,'opening':0.025}
    active=(shot['speaker']==speaker)
    obj.scale.x=(.12*cue['width']) if active else .12
-   obj.scale.z=(.05*cue['opening']/0.025) if active else .05
+   obj.scale.z=max(.001, .055*cue['opening']) if active else .001
   for i,o in enumerate(arcs):o.hide_render=(j<2 or (j==2 and i>2))
   cam.location=(.3*sin(t*.7)+(.65 if j%2 else -.65),-8.5,3.1);aim(cam,(0,0,1.8 if j<3 else 2.1));cam.data.lens=35 if j<3 else 30
   scene.render.filepath=os.path.abspath('pilot_frames/%05d.png'%frame);bpy.ops.render.render(write_still=True);frame+=1
