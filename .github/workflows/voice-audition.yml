@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'voice_audition.py'
+      - 'voice_compare.py'
       - '.github/workflows/voice-audition.yml'
       - 'VOICE_LICENSING.md'
   workflow_dispatch:
@@ -25,28 +26,32 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y espeak-ng
           python -m pip install --upgrade pip
-          pip install kokoro soundfile numpy
+          pip install kokoro soundfile numpy piper-tts==1.6.1
       - name: Generate longer conversational voice auditions
         run: python voice_audition.py
-      - name: Validate WAV files and manifest
+      - name: Download commercially listed Piper voices\n        run: |\n          python -m piper_tts.download_voices --data-dir voice-audition/piper en_US-joe-medium\n          python -m piper_tts.download_voices --data-dir voice-audition/piper en_US-mike-medium\n          python -m piper_tts.download_voices --data-dir voice-audition/piper en_GB-alba-medium\n      - name: Generate same-text Piper comparison samples\n        run: python voice_compare.py\n      - name: Validate WAV files and manifest
         run: |
           python - <<'PY'
           from pathlib import Path
           import json
           import numpy as np
           import soundfile as sf
-          files=sorted(Path('voice-audition').glob('*.wav'))
-          assert len(files)==20, f'Expected 20 audition files, got {len(files)}'
-          manifest=json.loads(Path('voice-audition/index.json').read_text())
-          assert len(manifest['candidates'])==20
+          root=Path('voice-audition')
+          kokoro=json.loads((root/'index.json').read_text())
+          piper=json.loads((root/'piper-manifest.json').read_text())
+          files=[root/item['file'].split('voice-audition/',1)[-1] for item in kokoro['candidates']+piper['candidates']]
+          assert len(kokoro['candidates'])==20
+          assert len(piper['candidates'])==3
           for p in files:
               x,sr=sf.read(p)
-              assert sr==24000 and x.ndim==1 and len(x)>sr*3, f'Invalid audio: {p}'
+              assert x.ndim==1 and len(x)>sr*3, f'Invalid audio: {p}'
               assert np.isfinite(x).all() and np.max(np.abs(x))>0.01, f'Silent/invalid audio: {p}'
-          print(f'Validated {len(files)} mono WAV auditions and manifest')
+          cards=list((root/'piper').rglob('MODEL_CARD'))
+          assert len(cards)==3, f'Expected 3 Piper MODEL_CARD files, got {len(cards)}'
+          print(f'Validated {len(kokoro[\'candidates\'])} Kokoro and {len(piper[\'candidates\'])} Piper samples; preserved {len(cards)} model cards')
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: milo-pip-voice-audition-v2
+          name: milo-pip-voice-audition-kokoro-piper
           path: voice-audition/
           if-no-files-found: error
