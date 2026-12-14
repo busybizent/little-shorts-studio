@@ -43,6 +43,7 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: '1'
           EGL_PLATFORM: surfaceless
           PREVIEW_FRAMES: '84'
+          PREVIEW_SCALE: '50'
       - name: Encode and validate first dialogue shot
         run: |
           test -s pilot.srt
@@ -50,7 +51,17 @@ jobs:
           test -s pilot_frames/00084.png
           SUBTITLE_PATH="$(pwd)/pilot.srt"
           ffmpeg -y -framerate 12 -start_number 1 -i pilot_frames/%05d.png -i pilot.wav -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2,subtitles=filename='${SUBTITLE_PATH}':force_style='FontSize=15,Alignment=2,MarginV=32',fps=24" -shortest -c:v libx264 -pix_fmt yuv420p -c:a aac rainbow-pilot.mp4
-          ffprobe -v error -show_streams -show_format rainbow-pilot.mp4
+          ffprobe -v error -show_streams -show_format rainbow-pilot.mp4 > pilot-probe.json
+          python - <<'PY'
+          import json
+          p=json.load(open('pilot-probe.json'))
+          v=next(s for s in p['streams'] if s['codec_type']=='video')
+          a=next(s for s in p['streams'] if s['codec_type']=='audio')
+          assert (v['width'],v['height']) == (270,480), (v['width'],v['height'])
+          assert abs(float(p['format']['duration'])-7.0) < 0.2, p['format']['duration']
+          assert a['codec_name']=='aac'
+          print('Validated 270x480 vertical MP4, 7-second duration, AAC audio')
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: rainbow-pilot-lipsync
