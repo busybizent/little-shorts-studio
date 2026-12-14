@@ -1,0 +1,20 @@
+name: Lip Sync Adapter Tests
+on:
+  push:
+    paths:
+      - 'lipsync.py'
+      - 'tests/**'
+      - '.github/workflows/lipsync-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate adapter
+        run: python -m unittest discover -s tests -v
