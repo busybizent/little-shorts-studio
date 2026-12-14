@@ -76,9 +76,9 @@ scene.world.node_tree.nodes['Background'].inputs[1].default_value=.6
 scene.view_settings.view_transform='Standard'
 scene.render.resolution_x=540;scene.render.resolution_y=960
 # Fast low-resolution preview on standard free runners; set PREVIEW_SCALE=100 only after timing is proven.
-scene.render.resolution_percentage=max(25,min(100,int(os.environ.get('PREVIEW_SCALE','25'))));scene.render.fps=12
+scene.render.resolution_percentage=max(25,min(100,int(os.environ.get('PREVIEW_SCALE','50'))));scene.render.fps=12
 scene.render.image_settings.file_format='PNG'
-scene.render.resolution_percentage=max(25,min(100,int(os.environ.get('PREVIEW_SCALE','25'))))
+scene.render.resolution_percentage=max(25,min(100,int(os.environ.get('PREVIEW_SCALE','50'))))
 import json
 shots=json.load(open('pilot_timing.json'))
 lipsync_data=json.load(open('lipsync_frames.json')) if os.path.exists('lipsync_frames.json') else {}
@@ -99,7 +99,7 @@ for j,shot in enumerate(shots):
    cue=cues[frame-1] if frame-1 < len(cues) else {'width':1.0,'opening':0.025}
    active=(shot['speaker']==speaker)
    obj.scale.x=(.12*cue['width']) if active else .12
-   obj.scale.z=max(.001, .055*cue['opening']) if active else .001
+   obj.scale.z=max(.008, .10*cue['opening']) if active else .008
   for i,o in enumerate(arcs):o.hide_render=(j<2 or (j==2 and i>2))
-  cam.location=(.3*sin(t*.7)+(.65 if j%2 else -.65),-8.5,3.1);aim(cam,(0,0,1.8 if j<3 else 2.1));cam.data.lens=35 if j<3 else 30
+  cam.location=(.25*sin(t*.7)+(.45 if j%2 else -.45),-7.5,3.0);aim(cam,(0,0,1.8 if j<3 else 2.1));cam.data.lens=42 if j<3 else 36
   scene.render.filepath=os.path.abspath('pilot_frames/%05d.png'%frame);bpy.ops.render.render(write_still=True);frame+=1
