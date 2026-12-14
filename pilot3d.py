@@ -69,6 +69,7 @@ scene.view_settings.view_transform='Standard'
 scene.render.resolution_x=540;scene.render.resolution_y=960;scene.render.resolution_percentage=100;scene.render.fps=12
 import json
 shots=json.load(open('pilot_timing.json'))
+lipsync_data=json.load(open('lipsync_frames.json')) if os.path.exists('lipsync_frames.json') else {}
 frame=1
 for j,shot in enumerate(shots):
  n=shot['frames']
@@ -78,8 +79,13 @@ for j,shot in enumerate(shots):
   dragon.location=(.85,.15,.07*abs(sin(t*4)))
   root.rotation_euler.z=.12*sin(t*2);dragon.rotation_euler.z=-.12*sin(t*2)
   for i,a in enumerate(arms):a.rotation_euler.y=.35*sin(t*4+i*math.pi)
-  mouth.scale.z=.045+(.07*abs(sin(t*15)) if shot['speaker']=='Milo' else 0)
-  dm.scale.z=.045+(.07*abs(sin(t*15)) if shot['speaker']=='Pip' else 0)
+  # Never fake speech with a looping sine wave: animate only from measured Rhubarb cues.
+  for speaker, obj in [('Milo', mouth), ('Pip', dm)]:
+   cues=lipsync_data.get(speaker, [])
+   cue=cues[frame-1] if frame-1 < len(cues) else {'width':1.0,'opening':0.025}
+   active=(shot['speaker']==speaker)
+   obj.scale.x=(.12*cue['width']) if active else .12
+   obj.scale.z=(.05*cue['opening']/0.025) if active else .05
   for i,o in enumerate(arcs):o.hide_render=(j<2 or (j==2 and i>2))
   cam.location=(.3*sin(t*.7)+(.65 if j%2 else -.65),-8.5,3.1);aim(cam,(0,0,1.8 if j<3 else 2.1));cam.data.lens=35 if j<3 else 30
   scene.render.filepath=os.path.abspath('pilot_frames/%05d.png'%frame);bpy.ops.render.render(write_still=True);frame+=1
