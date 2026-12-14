@@ -11,7 +11,7 @@ permissions:
   contents: read
 concurrency:
   group: character-voice-audition
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   audition:
     runs-on: ubuntu-latest
@@ -51,6 +51,8 @@ jobs:
           assert len(piper['candidates']) == 3
           for item in records:
               path = Path(item['file'])
+              if not path.is_file():
+                  path = root / path
               assert path.is_file() and path.stat().st_size > 1000, path
               audio, sr = sf.read(path)
               assert audio.ndim == 1 and len(audio) > sr * 3, (path, sr)
