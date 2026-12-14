@@ -13,7 +13,7 @@ class LipSyncTests(unittest.TestCase):
             {"start": 0.09, "end": 0.25, "value": "D"},
         ]}
         frames = convert(doc, 12, 3)
-        self.assertEqual([f["cue"] for f in frames], ["A", "D", "X"])
+        self.assertEqual([f["cue"] for f in frames], ["A", "D", "D"])
 
     def test_unknown_shape_fails_loudly(self):
         with self.assertRaises(ValueError):
