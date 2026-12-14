@@ -61,22 +61,32 @@ for i in range(18):
  ball('Candy mushroom stem',(x,y,.3),(.12,.12,.3),cream)
  ball('Candy mushroom cap',(x,y,.6),(.35,.35,.2),mat('Candy'+str(i),colors[i%6]))
 scene=bpy.context.scene
-try: scene.render.engine='BLENDER_EEVEE_NEXT'
-except: scene.render.engine='BLENDER_EEVEE'
+# Fast preview renderer for public CPU runners. This is a timing/layout proof,
+# not the final cinematic renderer. Keep the detailed scene materials intact.
+scene.render.engine='BLENDER_WORKBENCH'
+scene.display.shading.light='STUDIO'
+scene.display.shading.studio_light='paint.sl'
+scene.display.shading.color_type='MATERIAL'
+scene.display.shading.show_shadows=True
+scene.display.shading.show_cavity=True
+scene.display.shading.cavity_type='BOTH'
+scene.display.shading.show_specular_highlight=True
 scene.world.use_nodes=True;scene.world.node_tree.nodes['Background'].inputs[0].default_value=(.35,.55,.85,1)
 scene.world.node_tree.nodes['Background'].inputs[1].default_value=.6
 scene.view_settings.view_transform='Standard'
 scene.render.resolution_x=540;scene.render.resolution_y=960
 # Fast low-resolution preview on standard free runners; set PREVIEW_SCALE=100 only after timing is proven.
-scene.render.resolution_percentage=max(25,min(100,int(os.environ.get('PREVIEW_SCALE','50'))));scene.render.fps=12
+scene.render.resolution_percentage=max(25,min(100,int(os.environ.get('PREVIEW_SCALE','25'))));scene.render.fps=12
 scene.render.image_settings.file_format='PNG'
-scene.render.resolution_percentage=max(25,min(100,int(os.environ.get('PREVIEW_SCALE','50'))))
+scene.render.resolution_percentage=max(25,min(100,int(os.environ.get('PREVIEW_SCALE','25'))))
 import json
 shots=json.load(open('pilot_timing.json'))
 lipsync_data=json.load(open('lipsync_frames.json')) if os.path.exists('lipsync_frames.json') else {}
 frame=1
+preview_frames=max(1,int(os.environ.get('PREVIEW_FRAMES','36')))
 for j,shot in enumerate(shots):
- n=shot['frames']
+ if frame > preview_frames: break
+ n=min(shot['frames'], preview_frames-frame+1)
  for k in range(n):
   t=k/12
   root.location=(-.8+.12*sin(t*3),0,.05*abs(sin(t*5)))
