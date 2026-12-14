@@ -32,7 +32,7 @@ for speaker,line in lines:
     for name in speaker_chunks:
         speaker_chunks[name].append(padded if name==speaker else np.zeros_like(padded))
     shots.append(dict(speaker=speaker,frames=frames))
-    subs.append(f'{len(subs)+1}\\n{stamp(elapsed)} --> {stamp(elapsed+frames/12-.2)}\\n{speaker}: {line}\\n')
+    subs.append(f'{len(subs)+1}\n{stamp(elapsed)} --> {stamp(elapsed+frames/12-.2)}\n{speaker}: {line}\n')
     elapsed+=frames/12
 
 voice=np.concatenate(chunks)
@@ -46,5 +46,5 @@ sf.write('pilot.wav',np.clip(voice+music,-1,1),sr)
 for name,parts in speaker_chunks.items():
     sf.write(f'pilot-{name.lower()}.wav',np.concatenate(parts),sr)
 json.dump(shots,open('pilot_timing.json','w'))
-open('pilot.srt','w').write('\\n'.join(subs))
+open('pilot.srt','w').write('\n'.join(subs))
 os.makedirs('pilot_frames',exist_ok=True)
