@@ -66,7 +66,11 @@ except: scene.render.engine='BLENDER_EEVEE'
 scene.world.use_nodes=True;scene.world.node_tree.nodes['Background'].inputs[0].default_value=(.35,.55,.85,1)
 scene.world.node_tree.nodes['Background'].inputs[1].default_value=.6
 scene.view_settings.view_transform='Standard'
-scene.render.resolution_x=540;scene.render.resolution_y=960;scene.render.resolution_percentage=100;scene.render.fps=12
+scene.render.resolution_x=540;scene.render.resolution_y=960
+# Fast low-resolution preview on standard free runners; set PREVIEW_SCALE=100 only after timing is proven.
+scene.render.resolution_percentage=max(25,min(100,int(os.environ.get('PREVIEW_SCALE','50'))));scene.render.fps=12
+scene.render.image_settings.file_format='PNG'
+scene.render.resolution_percentage=max(25,min(100,int(os.environ.get('PREVIEW_SCALE','50'))))
 import json
 shots=json.load(open('pilot_timing.json'))
 lipsync_data=json.load(open('lipsync_frames.json')) if os.path.exists('lipsync_frames.json') else {}
