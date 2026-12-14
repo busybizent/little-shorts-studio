@@ -1,0 +1,46 @@
+name: Character Voice Audition
+on:
+  push:
+    paths:
+      - 'voice_audition.py'
+      - '.github/workflows/voice-audition.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: character-voice-audition
+  cancel-in-progress: false
+jobs:
+  audition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install free Kokoro runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y espeak-ng
+          python -m pip install --upgrade pip
+          pip install kokoro soundfile numpy
+      - name: Generate voice audition samples
+        run: python voice_audition.py
+      - name: Validate WAV files
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import soundfile as sf
+          files=sorted(Path('voice-audition').glob('*.wav'))
+          assert len(files)==16, f'Expected 16 audition files, got {len(files)}'
+          for p in files:
+              x,sr=sf.read(p)
+              assert sr==24000 and len(x)>sr, f'Invalid audio: {p}'
+          print(f'Validated {len(files)} mono WAV auditions')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: milo-pip-voice-audition
+          path: voice-audition/
+          if-no-files-found: error
