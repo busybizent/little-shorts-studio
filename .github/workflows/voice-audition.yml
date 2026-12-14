@@ -4,6 +4,7 @@ on:
     paths:
       - 'voice_audition.py'
       - '.github/workflows/voice-audition.yml'
+      - 'VOICE_LICENSING.md'
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,7 +14,7 @@ concurrency:
 jobs:
   audition:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,22 +26,27 @@ jobs:
           sudo apt-get install -y espeak-ng
           python -m pip install --upgrade pip
           pip install kokoro soundfile numpy
-      - name: Generate voice audition samples
+      - name: Generate longer conversational voice auditions
         run: python voice_audition.py
-      - name: Validate WAV files
+      - name: Validate WAV files and manifest
         run: |
           python - <<'PY'
           from pathlib import Path
+          import json
+          import numpy as np
           import soundfile as sf
           files=sorted(Path('voice-audition').glob('*.wav'))
-          assert len(files)==16, f'Expected 16 audition files, got {len(files)}'
+          assert len(files)==20, f'Expected 20 audition files, got {len(files)}'
+          manifest=json.loads(Path('voice-audition/index.json').read_text())
+          assert len(manifest['candidates'])==20
           for p in files:
               x,sr=sf.read(p)
-              assert sr==24000 and len(x)>sr, f'Invalid audio: {p}'
-          print(f'Validated {len(files)} mono WAV auditions')
+              assert sr==24000 and x.ndim==1 and len(x)>sr*3, f'Invalid audio: {p}'
+              assert np.isfinite(x).all() and np.max(np.abs(x))>0.01, f'Silent/invalid audio: {p}'
+          print(f'Validated {len(files)} mono WAV auditions and manifest')
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: milo-pip-voice-audition
+          name: milo-pip-voice-audition-v2
           path: voice-audition/
           if-no-files-found: error
