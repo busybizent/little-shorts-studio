@@ -15,40 +15,51 @@ concurrency:
 jobs:
   audition:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Install free Kokoro runtime
+      - name: Install free local TTS engines
         run: |
           sudo apt-get update
           sudo apt-get install -y espeak-ng
           python -m pip install --upgrade pip
           pip install kokoro soundfile numpy piper-tts==1.6.1
-      - name: Generate longer conversational voice auditions
+      - name: Generate longer conversational Kokoro auditions
         run: python voice_audition.py
-      - name: Download commercially listed Piper voices\n        run: |\n          python -m piper_tts.download_voices --data-dir voice-audition/piper en_US-joe-medium\n          python -m piper_tts.download_voices --data-dir voice-audition/piper en_US-mike-medium\n          python -m piper_tts.download_voices --data-dir voice-audition/piper en_GB-alba-medium\n      - name: Generate same-text Piper comparison samples\n        run: python voice_compare.py\n      - name: Validate WAV files and manifest
+      - name: Download commercially listed Piper voices
+        run: |
+          python -m piper_tts.download_voices --data-dir voice-audition/piper en_US-joe-medium
+          python -m piper_tts.download_voices --data-dir voice-audition/piper en_US-mike-medium
+          python -m piper_tts.download_voices --data-dir voice-audition/piper en_GB-alba-medium
+      - name: Generate same-text Piper comparison samples
+        run: python voice_compare.py
+      - name: Validate samples and preserve model cards
         run: |
           python - <<'PY'
           from pathlib import Path
           import json
           import numpy as np
           import soundfile as sf
-          root=Path('voice-audition')
-          kokoro=json.loads((root/'index.json').read_text())
-          piper=json.loads((root/'piper-manifest.json').read_text())
-          files=[root/item['file'].split('voice-audition/',1)[-1] for item in kokoro['candidates']+piper['candidates']]
-          assert len(kokoro['candidates'])==20
-          assert len(piper['candidates'])==3
-          for p in files:
-              x,sr=sf.read(p)
-              assert x.ndim==1 and len(x)>sr*3, f'Invalid audio: {p}'
-              assert np.isfinite(x).all() and np.max(np.abs(x))>0.01, f'Silent/invalid audio: {p}'
-          cards=list((root/'piper').rglob('MODEL_CARD'))
-          assert len(cards)==3, f'Expected 3 Piper MODEL_CARD files, got {len(cards)}'
-          print(f'Validated {len(kokoro[\'candidates\'])} Kokoro and {len(piper[\'candidates\'])} Piper samples; preserved {len(cards)} model cards')
+          root = Path('voice-audition')
+          kokoro = json.loads((root / 'index.json').read_text())
+          piper = json.loads((root / 'piper-manifest.json').read_text())
+          records = kokoro['candidates'] + piper['candidates']
+          assert len(kokoro['candidates']) == 20
+          assert len(piper['candidates']) == 3
+          for item in records:
+              path = Path(item['file'])
+              assert path.is_file() and path.stat().st_size > 1000, path
+              audio, sr = sf.read(path)
+              assert audio.ndim == 1 and len(audio) > sr * 3, (path, sr)
+              assert np.isfinite(audio).all() and np.max(np.abs(audio)) > 0.01, path
+          cards = list((root / 'piper').rglob('MODEL_CARD'))
+          assert len(cards) == 3, [str(x) for x in cards]
+          kokoro_count = len(kokoro['candidates'])
+          piper_count = len(piper['candidates'])
+          print(f'Validated {kokoro_count} Kokoro and {piper_count} Piper WAV samples; preserved {len(cards)} model cards.')
           PY
       - uses: actions/upload-artifact@v4
         with:
