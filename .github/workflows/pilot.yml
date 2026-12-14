@@ -3,6 +3,11 @@ on:
   push:
     paths:
       - '.github/workflows/pilot.yml'
+      - 'pilot_audio.py'
+      - 'pilot3d.py'
+      - 'lipsync.py'
+      - 'prepare_lipsync.py'
+      - 'pilot_timing.json'
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,17 +20,33 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: sudo apt-get update && sudo apt-get install -y blender ffmpeg espeak-ng fonts-dejavu-core libegl1 libegl-mesa0 libgl1-mesa-dri libglx-mesa0
+      - name: Install free render and audio dependencies
+        run: sudo apt-get update && sudo apt-get install -y blender ffmpeg espeak-ng fonts-dejavu-core libegl1 libegl-mesa0 libgl1-mesa-dri libglx-mesa0 unzip wget
+      - name: Install pinned Rhubarb Lip Sync release
+        run: |
+          wget -q https://github.com/DanielSWolf/rhubarb-lip-sync/releases/download/v1.14.0/Rhubarb-Lip-Sync-1.14.0-Linux.zip -O /tmp/rhubarb.zip
+          unzip -q /tmp/rhubarb.zip -d /tmp/rhubarb
+          RHUBARB_BIN="$(find /tmp/rhubarb -type f -name rhubarb -print -quit)"
+          test -n "$RHUBARB_BIN"
+          chmod +x "$RHUBARB_BIN"
+          echo "RHUBARB_BIN=$RHUBARB_BIN" >> "$GITHUB_ENV"
+          "$RHUBARB_BIN" --version
       - run: pip install kokoro soundfile numpy
-      - run: python pilot_audio.py
+      - name: Generate dialogue and separate character tracks
+        run: python pilot_audio.py
+      - name: Generate speaker-specific viseme timeline
+        run: python prepare_lipsync.py --milo pilot-milo.wav --pip pilot-pip.wav --frames "$(python -c "import json; print(sum(s['frames'] for s in json.load(open('pilot_timing.json'))))")" --fps 12 --rhubarb "$RHUBARB_BIN"
       - run: mkdir -p pilot_frames
-      - run: blender -b -t 4 --python-exit-code 1 --python pilot3d.py
+      - name: Render pilot using measured speech cues
+        run: blender -b -t 4 --python-exit-code 1 --python pilot3d.py
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
           EGL_PLATFORM: surfaceless
-      - run: ffmpeg -y -framerate 12 -i pilot_frames/%05d.png -i pilot.wav -vf "subtitles=pilot.srt:force_style='FontSize=15,Alignment=2,MarginV=32',fps=24" -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest rainbow-pilot.mp4
-      - run: ffprobe -v error -show_streams -show_format rainbow-pilot.mp4
+      - name: Encode and validate pilot
+        run: |
+          ffmpeg -y -framerate 12 -i pilot_frames/%05d.png -i pilot.wav -vf "subtitles=pilot.srt:force_style='FontSize=15,Alignment=2,MarginV=32',fps=24" -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest rainbow-pilot.mp4
+          ffprobe -v error -show_streams -show_format rainbow-pilot.mp4
       - uses: actions/upload-artifact@v4
         with:
-          name: rainbow-pilot
+          name: rainbow-pilot-lipsync
           path: rainbow-pilot.mp4
