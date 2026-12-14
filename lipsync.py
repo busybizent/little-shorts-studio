@@ -57,7 +57,7 @@ def main() -> None:
         "Milo": convert(json.loads(a.milo.read_text()), a.fps, a.frames),
         "Pip": convert(json.loads(a.pip.read_text()), a.fps, a.frames),
     }
-    a.output.write_text(json.dumps(result, indent=2) + "\\n")
+    a.output.write_text(json.dumps(result, indent=2) + "\n")
     print(f"Wrote {a.frames} frames of speaker-specific viseme cues to {a.output}")
 
 if __name__ == "__main__":
