@@ -98,8 +98,17 @@ for j,shot in enumerate(shots):
    cues=lipsync_data.get(speaker, [])
    cue=cues[frame-1] if frame-1 < len(cues) else {'width':1.0,'opening':0.025}
    active=(shot['speaker']==speaker)
-   obj.scale.x=(.12*cue['width']) if active else .12
-   obj.scale.z=max(.008, .10*cue['opening']) if active else .008
+   # Mouth objects are authored with base dimensions (.12, .045, .05).
+   # Use dimension multipliers, not near-zero absolute scales: the old values
+   # collapsed the mouth to sub-pixel slits even for open Rhubarb visemes.
+   # Keep a small visible resting mouth on the listener and scale speech opening
+   # from the measured speaker-specific cue.
+   if active:
+    obj.scale.x=cue['width']
+    obj.scale.z=.18 + (1.35 * cue['opening'] if cue.get('cue') != 'X' else 0.0)
+   else:
+    obj.scale.x=1.0
+    obj.scale.z=.18
   for i,o in enumerate(arcs):o.hide_render=(j<2 or (j==2 and i>2))
   cam.location=(.25*sin(t*.7)+(.45 if j%2 else -.45),-7.5,3.0);aim(cam,(0,0,1.8 if j<3 else 2.1));cam.data.lens=42 if j<3 else 36
   scene.render.filepath=os.path.abspath('pilot_frames/%05d.png'%frame);bpy.ops.render.render(write_still=True);frame+=1
