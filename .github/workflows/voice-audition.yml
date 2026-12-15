@@ -34,6 +34,28 @@ jobs:
           python -m piper_tts.download_voices --data-dir voice-audition/piper en_US-joe-medium
           python -m piper_tts.download_voices --data-dir voice-audition/piper en_US-mike-medium
           python -m piper_tts.download_voices --data-dir voice-audition/piper en_GB-alba-medium
+      - name: Preserve exact upstream Piper model cards
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from urllib.request import urlopen
+          voices = {
+              "en_US-joe-medium": ("en", "en_US", "joe", "medium"),
+              "en_US-mike-medium": ("en", "en_US", "mike", "medium"),
+              "en_GB-alba-medium": ("en", "en_GB", "alba", "medium"),
+          }
+          root = Path("voice-audition/piper")
+          for voice, parts in voices.items():
+              folder = root.joinpath(*parts)
+              folder.mkdir(parents=True, exist_ok=True)
+              url = "https://huggingface.co/rhasspy/piper-voices/resolve/main/" + "/".join(parts) + "/MODEL_CARD?download=true"
+              with urlopen(url, timeout=30) as response:
+                  card = response.read().decode("utf-8")
+              if "## Dataset" not in card or "## Training" not in card:
+                  raise RuntimeError(f"Unexpected model card for {voice}")
+              (folder / "MODEL_CARD").write_text(card, encoding="utf-8")
+              print(f"Preserved {voice} model card ({len(card)} characters)")
+          PY
       - name: Generate same-text Piper comparison samples
         run: python voice_compare.py
       - name: Validate samples and preserve model cards
