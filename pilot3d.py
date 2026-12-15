@@ -166,13 +166,17 @@ for j,shot in enumerate(shots):
    # second set of absolute dimensions (which squared the tiny scales and
    # flattened the mouth almost to zero).
    if active:
-    obj.scale.x=cue['width']
-    obj.scale.y=1.0
-    obj.scale.z=max(.04, cue['opening'])
+    # ball() stores the authored dimensions in object.scale. Multiply those
+    # dimensions by normalized viseme profiles; never replace them with the
+    # normalized cue values, which would make the mouth oversized/flattened.
+    obj.scale.x=base_width*cue['width']
+    obj.scale.y=base_depth
+    obj.scale.z=base_height*max(.04, cue['opening'])
    else:
-    obj.scale.x=1.0
-    obj.scale.y=1.0
-    obj.scale.z=.20
+    # Listener keeps the same authored width/depth and a subtle resting opening.
+    obj.scale.x=base_width
+    obj.scale.y=base_depth
+    obj.scale.z=base_height*.20
   for i,o in enumerate(arcs):o.hide_render=(j<2 or (j==2 and i>2))
   cam.location=(.25*sin(t*.7)+(.45 if j%2 else -.45),-9.0,3.15);aim(cam,(0,0,1.75 if j<3 else 2.05));cam.data.lens=38 if j<3 else 36
   scene.render.filepath=os.path.abspath('pilot_frames/%05d.png'%frame);bpy.ops.render.render(write_still=True);frame+=1
