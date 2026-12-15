@@ -103,12 +103,21 @@ for j,shot in enumerate(shots):
    # collapsed the mouth to sub-pixel slits even for open Rhubarb visemes.
    # Keep a small visible resting mouth on the listener and scale speech opening
    # from the measured speaker-specific cue.
+   # The original mesh was authored at scale (.12, .045, .05).
+   # Keep those authored dimensions and apply viseme values as multipliers;
+   # assigning cue values directly to Blender scale made mouths several times
+   # larger than the muzzle and covered the characters' faces.
+   base_width = .12
+   base_depth = .045
+   base_height = .05
    if active:
-    obj.scale.x=cue['width']
-    obj.scale.z=.18 + (1.35 * cue['opening'] if cue.get('cue') != 'X' else 0.0)
+    obj.scale.x=base_width * cue['width']
+    obj.scale.y=base_depth
+    obj.scale.z=base_height * max(.12, cue['opening'])
    else:
-    obj.scale.x=1.0
-    obj.scale.z=.18
+    obj.scale.x=base_width
+    obj.scale.y=base_depth
+    obj.scale.z=base_height * .12
   for i,o in enumerate(arcs):o.hide_render=(j<2 or (j==2 and i>2))
   cam.location=(.25*sin(t*.7)+(.45 if j%2 else -.45),-7.5,3.0);aim(cam,(0,0,1.8 if j<3 else 2.1));cam.data.lens=42 if j<3 else 36
   scene.render.filepath=os.path.abspath('pilot_frames/%05d.png'%frame);bpy.ops.render.render(write_still=True);frame+=1
