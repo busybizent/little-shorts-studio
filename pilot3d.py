@@ -46,6 +46,39 @@ for x in [-.23,.23]:
  ball('Dragon eye',(x,-.4,1.72),(.15,.09,.19),white,dragon)
  ball('Dragon pupil',(x,-.48,1.72),(.07,.04,.12),dark,dragon)
  ball('Wing',(x*2.4,.18,1.05),(.35,.12,.45),gold,dragon)
+
+# Distinctive original dragon details: muzzle, nostrils, horns, plated belly and
+# shaped wing membranes with visible spars (all procedural, no external assets).
+ball('Dragon muzzle',(0,-.405,1.43),(.34,.18,.19),blue,dragon)
+for x in [-.12,.12]:
+ ball('Dragon nostril',(x,-.565,1.48),(.035,.018,.025),dark,dragon)
+ bpy.ops.mesh.primitive_cone_add(vertices=24,radius1=.13,radius2=.012,depth=.34,location=(x*2,-.01,2.13))
+ horn=bpy.context.object;horn.name='Dragon horn';horn.data.materials.append(gold);horn.parent=dragon
+ball('Dragon belly',(0,-.355,.83),(.34,.09,.39),gold,dragon)
+for z in [.62,.82,1.02]:
+ ball('Dragon belly scale',(0,-.445,z),(.25,.025,.055),cream,dragon)
+for side in [-1,1]:
+ verts=[(side*.30,.16,1.55),(side*.66,.17,1.95),(side*1.02,.17,1.72),(side*.94,.17,1.18),(side*.57,.16,.98)]
+ mesh=bpy.data.meshes.new('Wing membrane mesh');mesh.from_pydata(verts,[],[(0,1,2,3,4)]);mesh.materials.append(gold)
+ wing=bpy.data.objects.new('Dragon wing membrane',mesh);bpy.context.collection.objects.link(wing);wing.parent=dragon
+ for a,b in [((side*.30,.13,1.55),(side*.66,.13,1.95)),((side*.30,.13,1.55),(side*1.02,.13,1.72)),((side*.30,.13,1.55),(side*.94,.13,1.18)),((side*.30,.13,1.55),(side*.57,.13,.98))]:
+  cu=bpy.data.curves.new('Wing spar','CURVE');cu.dimensions='3D';cu.bevel_depth=.025;cu.bevel_resolution=3
+  sp=cu.splines.new('POLY');sp.points.add(1);sp.points[0].co=(*a,1);sp.points[1].co=(*b,1)
+  rib=bpy.data.objects.new('Wing spar',cu);bpy.context.collection.objects.link(rib);cu.materials.append(blue);rib.parent=dragon
+ ball('Dragon foot',(side*.29,-.08,.30),(.20,.25,.16),blue,dragon)
+# Give Milo a more recognisable face silhouette with cheek tufts, brow arcs,
+# whisker roots and toe details rather than relying on a plain sphere face.
+for side in [-1,1]:
+ ball('Milo cheek tuft',(side*.48,-.39,1.82),(.18,.13,.13),cream,root)
+ for zoff in [-.045,0,.045]:
+  cu=bpy.data.curves.new('Milo whisker','CURVE');cu.dimensions='3D';cu.bevel_depth=.009;cu.bevel_resolution=2
+  sp=cu.splines.new('POLY');sp.points.add(1)
+  sp.points[0].co=(side*.34,-.56,1.87+zoff,1);sp.points[1].co=(side*.82,-.52,1.90+zoff*2,1)
+  whisk=bpy.data.objects.new('Milo whisker',cu);bpy.context.collection.objects.link(whisk);cu.materials.append(cream);whisk.parent=root
+ cu=bpy.data.curves.new('Milo expressive brow','CURVE');cu.dimensions='3D';cu.bevel_depth=.025;cu.bevel_resolution=3
+ sp=cu.splines.new('POLY');sp.points.add(2)
+ for idx,(xx,zz) in enumerate([(side*.42,2.39),(side*.25,2.43),(side*.10,2.39)]):sp.points[idx].co=(xx,-.49,zz,1)
+ brow=bpy.data.objects.new('Milo expressive brow',cu);bpy.context.collection.objects.link(brow);cu.materials.append(fur);brow.parent=root
 # Put the mouth meshes in front of the muzzle/head surfaces so they cannot be occluded.
 # The cat's paired cream muzzle lobes reach y=-0.64; the dragon head reaches y=-0.45.
 # Keep mouth geometry authored at a readable size; viseme values below scale it proportionally.
