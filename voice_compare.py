@@ -45,7 +45,7 @@ for character, voice, license_note in CANDIDATES:
     subprocess.run(cmd, check=True)
     info = sf.info(output)
     records.append({
-        "engine": "Piper TTS 1.6.1",
+        "engine": "Piper TTS 1.9.0",
         "character": character,
         "voice": voice,
         "text": TEXT[character],
