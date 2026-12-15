@@ -7,6 +7,7 @@ on:
       - 'pilot3d.py'
       - 'lipsync.py'
       - 'prepare_lipsync.py'
+      - 'validate_lipsync_timeline.py'
       - 'pilot_timing.json'
   workflow_dispatch:
 permissions:
@@ -36,6 +37,8 @@ jobs:
         run: python pilot_audio.py
       - name: Generate speaker-specific viseme timeline
         run: python prepare_lipsync.py --milo pilot-milo.wav --pip pilot-pip.wav --frames "$(python -c "import json; print(sum(s['frames'] for s in json.load(open('pilot_timing.json'))))")" --fps 12 --rhubarb "$RHUBARB_BIN"
+      - name: Validate speaker motion and listener rest before rendering
+        run: python validate_lipsync_timeline.py
       - run: mkdir -p pilot_frames
       - name: Render first dialogue shot using measured speech cues
         run: blender -b -t 4 --python-exit-code 1 --python pilot3d.py
