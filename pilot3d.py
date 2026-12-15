@@ -97,8 +97,14 @@ for side in [-1,1]:
 # Put the mouth meshes in front of the muzzle/head surfaces so they cannot be occluded.
 # The cat's paired cream muzzle lobes reach y=-0.64; the dragon head reaches y=-0.45.
 # Keep mouth geometry authored at a readable size; viseme values below scale it proportionally.
-mouth=ball('Milo mouth',(0,-.705,1.78),(.17,.035,.11),dark,root)
-dm=ball('Dragon mouth',(0,-.535,1.49),(.15,.035,.095),dark,dragon)
+mouth=ball('Milo mouth',(0,-.705,1.78),(.145,.035,.085),dark,root)
+# A small tongue gives the open mouth a readable lower edge instead of a featureless
+# black oval. It is hidden at rest and revealed only by measured speech openings.
+cat_tongue=ball('Milo tongue',(0,-.752,1.745),(.055,.012,.022),pink,root)
+# The dragon muzzle projects to y=-0.585. Keep the mouth in front of that surface;
+# the earlier y=-0.535 placement buried the mouth behind the muzzle.
+dm=ball('Dragon mouth',(0,-.625,1.49),(.13,.035,.075),dark,dragon)
+dragon_tongue=ball('Dragon tongue',(0,-.674,1.458),(.05,.012,.019),pink,dragon)
 colors=[(1,.03,.06),(1,.35,.02),(1,.85,.02),(.04,.85,.2),(.04,.35,1),(.65,.06,1)]
 arcs=[]
 for j,c in enumerate(colors):
@@ -160,11 +166,12 @@ for j,shot in enumerate(shots):
    # Keep those authored dimensions and apply viseme values as multipliers;
    # assigning cue values directly to Blender scale made mouths several times
    # larger than the muzzle and covered the characters' faces.
-   base_width, base_depth, base_height = ((.17, .035, .11) if speaker == 'Milo' else (.15, .035, .095))
+   base_width, base_depth, base_height = ((.145, .035, .085) if speaker == 'Milo' else (.13, .035, .075))
    # ball() already authored the mesh with base_width/base_depth/base_height
    # as its object scale. These values must therefore be multipliers, not a
    # second set of absolute dimensions (which squared the tiny scales and
    # flattened the mouth almost to zero).
+   tongue = cat_tongue if speaker == 'Milo' else dragon_tongue
    if active:
     # ball() stores the authored dimensions in object.scale. Multiply those
     # dimensions by normalized viseme profiles; never replace them with the
@@ -172,11 +179,13 @@ for j,shot in enumerate(shots):
     obj.scale.x=base_width*cue['width']
     obj.scale.y=base_depth
     obj.scale.z=base_height*max(.04, cue['opening'])
+    tongue.scale.z=.022*max(0.0, cue['opening'])
    else:
-    # Listener keeps the same authored width/depth and a subtle resting opening.
+    # Listener keeps a subtle closed mouth and hides the tongue completely.
     obj.scale.x=base_width
     obj.scale.y=base_depth
-    obj.scale.z=base_height*.20
+    obj.scale.z=base_height*.12
+    tongue.scale.z=.001
   for i,o in enumerate(arcs):o.hide_render=(j<2 or (j==2 and i>2))
   cam.location=(.25*sin(t*.7)+(.45 if j%2 else -.45),-9.0,3.15);aim(cam,(0,0,1.75 if j<3 else 2.05));cam.data.lens=38 if j<3 else 36
   scene.render.filepath=os.path.abspath('pilot_frames/%05d.png'%frame);bpy.ops.render.render(write_still=True);frame+=1
