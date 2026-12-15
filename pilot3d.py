@@ -35,7 +35,7 @@ for i in range(35):
  x=random.uniform(-8,8);y=random.uniform(-3,9);ball('Flower',(x,y,.13),(.13,.13,.12),pink if i%2 else cream)
 def aim(o,p):o.rotation_euler=(Vector(p)-o.location).to_track_quat('-Z','Y').to_euler()
 bpy.ops.object.camera_add(location=(4,-8,3.4));cam=bpy.context.object;aim(cam,(0,0,1.5));bpy.context.scene.camera=cam;cam.data.lens=43
-for loc,power,size in [(( -4,-5,7),1800,5),((4,1,6),2200,4)]:
+for loc,power,size in [(( -4,-5,7),520,5),((4,1,6),680,4)]:
  bpy.ops.object.light_add(type='AREA',location=loc);o=bpy.context.object;o.data.energy=power;o.data.shape='DISK';o.data.size=size;aim(o,(0,0,1))
 
 blue=mat('Dragon blue',(.03,.48,.95)); gold=mat('Gold',(1,.65,.03))
@@ -115,12 +115,13 @@ scene=bpy.context.scene
 # CPU Cycles exposes Principled materials, procedural surface detail and soft shadows
 # while remaining compatible with standard free GitHub-hosted runners.
 scene.render.engine='CYCLES'
-scene.cycles.device='CPU';scene.cycles.samples=8;scene.cycles.use_denoising=True
+scene.cycles.device='CPU';scene.cycles.samples=32;scene.cycles.use_denoising=True
 scene.render.threads_mode='FIXED';scene.render.threads=2
 scene.world.use_nodes=True;scene.world.node_tree.nodes['Background'].inputs[0].default_value=(.12,.20,.34,1)
-scene.world.node_tree.nodes['Background'].inputs[1].default_value=.45
+scene.world.node_tree.nodes['Background'].inputs[1].default_value=.22
 scene.view_settings.view_transform='Standard'
 scene.view_settings.look='Medium High Contrast'
+scene.view_settings.exposure=-0.55
 scene.render.resolution_x=540;scene.render.resolution_y=960
 scene.render.resolution_percentage=max(25,min(100,int(os.environ.get('PREVIEW_SCALE','100'))));scene.render.fps=12
 scene.render.image_settings.file_format='PNG'
@@ -169,5 +170,5 @@ for j,shot in enumerate(shots):
     obj.scale.y=base_depth
     obj.scale.z=base_height * .20
   for i,o in enumerate(arcs):o.hide_render=(j<2 or (j==2 and i>2))
-  cam.location=(.25*sin(t*.7)+(.45 if j%2 else -.45),-7.5,3.0);aim(cam,(0,0,1.8 if j<3 else 2.1));cam.data.lens=50 if j<3 else 44
+  cam.location=(.25*sin(t*.7)+(.45 if j%2 else -.45),-9.0,3.15);aim(cam,(0,0,1.75 if j<3 else 2.05));cam.data.lens=38 if j<3 else 36
   scene.render.filepath=os.path.abspath('pilot_frames/%05d.png'%frame);bpy.ops.render.render(write_still=True);frame+=1
