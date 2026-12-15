@@ -39,33 +39,49 @@ jobs:
         run: python prepare_lipsync.py --milo pilot-milo.wav --pip pilot-pip.wav --frames "$(python -c "import json; print(sum(s['frames'] for s in json.load(open('pilot_timing.json'))))")" --fps 12 --rhubarb "$RHUBARB_BIN"
       - name: Validate speaker motion and listener rest before rendering
         run: python validate_lipsync_timeline.py
+      - name: Select a two-character dialogue preview
+        run: |
+          python - <<'PY'
+          import json, os
+          shots=json.load(open('pilot_timing.json'))
+          assert len(shots) >= 2, "Need at least two dialogue turns for the pilot"
+          assert shots[0]['speaker'] != shots[1]['speaker'], "Preview must feature both characters speaking"
+          frames=sum(int(s['frames']) for s in shots[:2])
+          with open(os.environ['GITHUB_ENV'],'a') as f:
+              f.write(f"PREVIEW_FRAMES={frames}\n")
+          print(f"Preview includes {shots[0]['speaker']} and {shots[1]['speaker']}: {frames} frames at 12 fps")
+          PY
       - run: mkdir -p pilot_frames
-      - name: Render first dialogue shot using measured speech cues
+      - name: Render first two dialogue turns
         run: blender -b -t 4 --python-exit-code 1 --python pilot3d.py
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
           EGL_PLATFORM: surfaceless
-          PREVIEW_FRAMES: '84'
+          PREVIEW_FRAMES: ${{ env.PREVIEW_FRAMES }}
           PREVIEW_SCALE: '100'
-      - name: Encode and validate first dialogue shot
+      - name: Encode and validate two-character dialogue preview
         run: |
           test -s pilot.srt
           test -s pilot.wav
-          test -s pilot_frames/00084.png
+          test -s "pilot_frames/$(printf '%05d' "$PREVIEW_FRAMES").png"
           SUBTITLE_PATH="$(pwd)/pilot.srt"
           ffmpeg -y -framerate 12 -start_number 1 -i pilot_frames/%05d.png -i pilot.wav -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2,subtitles=filename='${SUBTITLE_PATH}':force_style='FontSize=15,Alignment=2,MarginV=32',fps=24" -shortest -c:v libx264 -pix_fmt yuv420p -c:a aac rainbow-pilot.mp4
           ffprobe -v error -of json -show_streams -show_format rainbow-pilot.mp4 > pilot-probe.json
           python - <<'PY'
-          import json
+          import json, os
           p=json.load(open('pilot-probe.json'))
           v=next(s for s in p['streams'] if s['codec_type']=='video')
           a=next(s for s in p['streams'] if s['codec_type']=='audio')
+          expected=int(os.environ['PREVIEW_FRAMES'])/12
+          actual=float(p['format']['duration'])
           assert (v['width'],v['height']) == (540,960), (v['width'],v['height'])
-          assert abs(float(p['format']['duration'])-7.0) < 0.2, p['format']['duration']
+          assert abs(actual-expected) < 0.25, (actual,expected)
           assert a['codec_name']=='aac'
-          print('Validated 540x960 vertical MP4, 7-second duration, AAC audio')
+          print(f'Validated 540x960 two-character preview, {actual:.2f}s, AAC audio')
           PY
+        env:
+          PREVIEW_FRAMES: ${{ env.PREVIEW_FRAMES }}
       - uses: actions/upload-artifact@v4
         with:
-          name: rainbow-pilot-lipsync
+          name: rainbow-pilot-two-character
           path: rainbow-pilot.mp4
