@@ -39,6 +39,21 @@ for loc,power,size in [(( -4,-5,7),1800,5),((4,1,6),2200,4)]:
  bpy.ops.object.light_add(type='AREA',location=loc);o=bpy.context.object;o.data.energy=power;o.data.shape='DISK';o.data.size=size;aim(o,(0,0,1))
 
 blue=mat('Dragon blue',(.03,.48,.95)); gold=mat('Gold',(1,.65,.03))
+# Fine procedural bump adds tactile fur/skin detail without heavy strand geometry.
+def add_surface_detail(material, scale, strength, distance, roughness):
+ nodes=material.node_tree.nodes; links=material.node_tree.links
+ bsdf=nodes.get('Principled BSDF')
+ if not bsdf:return
+ bsdf.inputs['Roughness'].default_value=roughness
+ noise=nodes.new('ShaderNodeTexNoise');noise.inputs['Scale'].default_value=scale
+ noise.inputs['Detail'].default_value=3.0;noise.inputs['Roughness'].default_value=.72
+ bump=nodes.new('ShaderNodeBump');bump.inputs['Strength'].default_value=strength
+ bump.inputs['Distance'].default_value=distance
+ links.new(noise.outputs['Fac'],bump.inputs['Height'])
+ links.new(bump.outputs['Normal'],bsdf.inputs['Normal'])
+add_surface_detail(fur,38,.16,.022,.82)
+add_surface_detail(blue,24,.10,.014,.68)
+add_surface_detail(cream,30,.07,.012,.76)
 dragon=bpy.data.objects.new('Dragon',None);bpy.context.collection.objects.link(dragon)
 ball('Dragon body',(0,0,.85),(.48,.38,.58),blue,dragon)
 ball('Dragon head',(0,0,1.65),(.55,.45,.48),blue,dragon)
@@ -97,27 +112,23 @@ for i in range(18):
  ball('Candy mushroom stem',(x,y,.3),(.12,.12,.3),cream)
  ball('Candy mushroom cap',(x,y,.6),(.35,.35,.2),mat('Candy'+str(i),colors[i%6]))
 scene=bpy.context.scene
-# Fast preview renderer for public CPU runners. This is a timing/layout proof,
-# not the final cinematic renderer. Keep the detailed scene materials intact.
-scene.render.engine='BLENDER_WORKBENCH'
-scene.display.shading.light='STUDIO'
-scene.display.shading.studio_light='paint.sl'
-scene.display.shading.color_type='MATERIAL'
-scene.display.shading.show_shadows=True
-scene.display.shading.show_cavity=True
-scene.display.shading.cavity_type='BOTH'
-scene.display.shading.show_specular_highlight=True
-scene.world.use_nodes=True;scene.world.node_tree.nodes['Background'].inputs[0].default_value=(.35,.55,.85,1)
-scene.world.node_tree.nodes['Background'].inputs[1].default_value=.6
+# CPU Cycles exposes Principled materials, procedural surface detail and soft shadows
+# while remaining compatible with standard free GitHub-hosted runners.
+scene.render.engine='CYCLES'
+scene.cycles.device='CPU';scene.cycles.samples=8;scene.cycles.use_denoising=True
+scene.render.threads_mode='FIXED';scene.render.threads=2
+scene.world.use_nodes=True;scene.world.node_tree.nodes['Background'].inputs[0].default_value=(.12,.20,.34,1)
+scene.world.node_tree.nodes['Background'].inputs[1].default_value=.45
 scene.view_settings.view_transform='Standard'
+scene.view_settings.look='Medium High Contrast'
 scene.render.resolution_x=540;scene.render.resolution_y=960
-# Fast low-resolution preview on standard free runners; set PREVIEW_SCALE=100 only after timing is proven.
-scene.render.resolution_percentage=max(25,min(100,int(os.environ.get('PREVIEW_SCALE','50'))));scene.render.fps=12
+scene.render.resolution_percentage=max(25,min(100,int(os.environ.get('PREVIEW_SCALE','100'))));scene.render.fps=12
 scene.render.image_settings.file_format='PNG'
-scene.render.resolution_percentage=max(25,min(100,int(os.environ.get('PREVIEW_SCALE','50'))))
 import json
 shots=json.load(open('pilot_timing.json'))
 lipsync_data=json.load(open('lipsync_frames.json')) if os.path.exists('lipsync_frames.json') else {}
+eye_parts=[o for o in bpy.data.objects if o.name.startswith(('Eye white','Pupil','Glint','Dragon eye','Dragon pupil'))]
+eye_base={o.name:o.scale.z for o in eye_parts}
 frame=1
 preview_frames=max(1,int(os.environ.get('PREVIEW_FRAMES','36')))
 for j,shot in enumerate(shots):
@@ -127,8 +138,11 @@ for j,shot in enumerate(shots):
   t=k/12
   root.location=(-.8+.12*sin(t*3),0,.05*abs(sin(t*5)))
   dragon.location=(.85,.15,.07*abs(sin(t*4)))
-  root.rotation_euler.z=.12*sin(t*2);dragon.rotation_euler.z=-.12*sin(t*2)
+  root.rotation_euler.z=.12*sin(t*2);dragon.rotation_euler.z=-.12*sin(t*2);dragon.rotation_euler.y=.07*sin(t*3)
   for i,a in enumerate(arms):a.rotation_euler.y=.35*sin(t*4+i*math.pi)
+  blink_phase=t%3.15
+  blink=.08 if blink_phase<.11 else (.35 if blink_phase<.17 else 1.0)
+  for eye in eye_parts: eye.scale.z=eye_base[eye.name]*blink
   # Never fake speech with a looping sine wave: animate only from measured Rhubarb cues.
   for speaker, obj in [('Milo', mouth), ('Pip', dm)]:
    cues=lipsync_data.get(speaker, [])
@@ -155,5 +169,5 @@ for j,shot in enumerate(shots):
     obj.scale.y=base_depth
     obj.scale.z=base_height * .20
   for i,o in enumerate(arcs):o.hide_render=(j<2 or (j==2 and i>2))
-  cam.location=(.25*sin(t*.7)+(.45 if j%2 else -.45),-7.5,3.0);aim(cam,(0,0,1.8 if j<3 else 2.1));cam.data.lens=42 if j<3 else 36
+  cam.location=(.25*sin(t*.7)+(.45 if j%2 else -.45),-7.5,3.0);aim(cam,(0,0,1.8 if j<3 else 2.1));cam.data.lens=50 if j<3 else 44
   scene.render.filepath=os.path.abspath('pilot_frames/%05d.png'%frame);bpy.ops.render.render(write_still=True);frame+=1
