@@ -46,8 +46,11 @@ for x in [-.23,.23]:
  ball('Dragon eye',(x,-.4,1.72),(.15,.09,.19),white,dragon)
  ball('Dragon pupil',(x,-.48,1.72),(.07,.04,.12),dark,dragon)
  ball('Wing',(x*2.4,.18,1.05),(.35,.12,.45),gold,dragon)
-mouth=ball('Milo mouth',(0,-.61,1.77),(.12,.045,.05),dark,root)
-dm=ball('Dragon mouth',(0,-.43,1.48),(.12,.05,.05),dark,dragon)
+# Put the mouth meshes in front of the muzzle/head surfaces so they cannot be occluded.
+# The cat's paired cream muzzle lobes reach y=-0.64; the dragon head reaches y=-0.45.
+# Keep mouth geometry authored at a readable size; viseme values below scale it proportionally.
+mouth=ball('Milo mouth',(0,-.705,1.78),(.17,.035,.11),dark,root)
+dm=ball('Dragon mouth',(0,-.535,1.49),(.15,.035,.095),dark,dragon)
 colors=[(1,.03,.06),(1,.35,.02),(1,.85,.02),(.04,.85,.2),(.04,.35,1),(.65,.06,1)]
 arcs=[]
 for j,c in enumerate(colors):
@@ -98,7 +101,9 @@ for j,shot in enumerate(shots):
    cues=lipsync_data.get(speaker, [])
    cue=cues[frame-1] if frame-1 < len(cues) else {'width':1.0,'opening':0.025}
    active=(shot['speaker']==speaker)
-   # Mouth objects are authored with base dimensions (.12, .045, .05).
+   # Mouth objects are authored with speaker-specific dimensions. They sit in front
+   # of the muzzle surfaces; this avoids the previous muzzle occlusion that made
+   # correctly generated Rhubarb cues look like a thin line.
    # Use dimension multipliers, not near-zero absolute scales: the old values
    # collapsed the mouth to sub-pixel slits even for open Rhubarb visemes.
    # Keep a small visible resting mouth on the listener and scale speech opening
@@ -107,17 +112,15 @@ for j,shot in enumerate(shots):
    # Keep those authored dimensions and apply viseme values as multipliers;
    # assigning cue values directly to Blender scale made mouths several times
    # larger than the muzzle and covered the characters' faces.
-   base_width = .12
-   base_depth = .045
-   base_height = .05
+   base_width, base_depth, base_height = ((.17, .035, .11) if speaker == 'Milo' else (.15, .035, .095))
    if active:
     obj.scale.x=base_width * cue['width']
     obj.scale.y=base_depth
-    obj.scale.z=base_height * max(.12, cue['opening'])
+    obj.scale.z=base_height * max(.16, cue['opening'])
    else:
     obj.scale.x=base_width
     obj.scale.y=base_depth
-    obj.scale.z=base_height * .12
+    obj.scale.z=base_height * .20
   for i,o in enumerate(arcs):o.hide_render=(j<2 or (j==2 and i>2))
   cam.location=(.25*sin(t*.7)+(.45 if j%2 else -.45),-7.5,3.0);aim(cam,(0,0,1.8 if j<3 else 2.1));cam.data.lens=42 if j<3 else 36
   scene.render.filepath=os.path.abspath('pilot_frames/%05d.png'%frame);bpy.ops.render.render(write_still=True);frame+=1
