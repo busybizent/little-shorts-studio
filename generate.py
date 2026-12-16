@@ -18,7 +18,9 @@ DAILY_SHORT_LIMIT = int(os.environ.get("DAILY_SHORT_LIMIT", "1"))
 if DAILY_SHORT_LIMIT < 1:
  raise ValueError("DAILY_SHORT_LIMIT must be at least 1")
 for i,plot in enumerate(plots[:DAILY_SHORT_LIMIT]):
- name=rng.choice(["Milo","Luna","Pip","Nia","Toby"])
+ # This is the independent 2D rabbit series, not the Milo/Pip kitten-and-dragon pilot.
+ # Keep one truthful identity and one consistent voice across daily episodes.
+ name="Benny"
  lines=[f"Meet {name}, the little rabbit.",f"One day, {name} found {plot[0]}.",f"{name} {plot[1]}.",plot[2],plot[3]]
  parts=[]
  for j,line in enumerate(lines):
