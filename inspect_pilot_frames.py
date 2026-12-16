@@ -54,8 +54,8 @@ for slot, path in enumerate(chosen):
     with Image.open(path) as source:
         frame = source.convert("RGB")
         regions = [
-            ("Milo mouth", (205, 485, 325, 555)),
-            ("Pip mouth", (320, 490, 435, 560)),
+            ("Milo mouth", (125, 445, 235, 520)),
+            ("Pip mouth", (300, 455, 410, 530)),
         ]
         for col, (label, box) in enumerate(regions):
             crop = frame.crop(box).resize((crop_w, crop_h), Image.Resampling.LANCZOS)
@@ -69,7 +69,7 @@ Path("pilot-frame-diagnostics.json").write_text(json.dumps({
     "total_rendered_frames": len(files),
     "fps": 12,
     "warning": "Whole-frame differences and fixed face crops are review aids only; they do not prove lip-sync.",
-    "mouth_crop_regions_pixels": {"Milo": [205,485,325,555], "Pip": [320,490,435,560]},
+    "mouth_crop_regions_pixels": {"Milo": [125,445,235,520], "Pip": [300,455,410,530]},
     "frames": metrics
 }, indent=2) + "\n")
 print(f"Created full-frame and mouth-crop contact sheets from {len(chosen)} of {len(files)} rendered frames.")
