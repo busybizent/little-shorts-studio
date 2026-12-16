@@ -37,7 +37,7 @@ jobs:
       - name: Generate dialogue and separate character tracks
         run: python pilot_audio.py
       - name: Generate speaker-specific viseme timeline
-        run: python prepare_lipsync.py --milo pilot-milo.wav --pip pilot-pip.wav --frames "$(python -c "import json; print(sum(s['frames'] for s in json.load(open('pilot_timing.json')))")" --fps 12 --rhubarb "$RHUBARB_BIN"
+        run: python prepare_lipsync.py --milo pilot-milo.wav --pip pilot-pip.wav --frames "$(python -c 'import json; print(sum(s["frames"] for s in json.load(open("pilot_timing.json"))))')" --fps 12 --rhubarb "$RHUBARB_BIN"
       - name: Validate speaker motion and listener rest before rendering
         run: python validate_lipsync_timeline.py
       - name: Select a two-character dialogue preview
