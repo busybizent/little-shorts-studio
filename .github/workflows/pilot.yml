@@ -8,6 +8,7 @@ on:
       - 'lipsync.py'
       - 'prepare_lipsync.py'
       - 'validate_lipsync_timeline.py'
+      - 'inspect_pilot_frames.py'
       - 'pilot_timing.json'
   workflow_dispatch:
 permissions:
@@ -32,11 +33,11 @@ jobs:
           chmod +x "$RHUBARB_BIN"
           echo "RHUBARB_BIN=$RHUBARB_BIN" >> "$GITHUB_ENV"
           "$RHUBARB_BIN" --version
-      - run: pip install kokoro soundfile numpy
+      - run: pip install kokoro soundfile numpy pillow
       - name: Generate dialogue and separate character tracks
         run: python pilot_audio.py
       - name: Generate speaker-specific viseme timeline
-        run: python prepare_lipsync.py --milo pilot-milo.wav --pip pilot-pip.wav --frames "$(python -c "import json; print(sum(s['frames'] for s in json.load(open('pilot_timing.json'))))")" --fps 12 --rhubarb "$RHUBARB_BIN"
+        run: python prepare_lipsync.py --milo pilot-milo.wav --pip pilot-pip.wav --frames "$(python -c "import json; print(sum(s['frames'] for s in json.load(open('pilot_timing.json')))")" --fps 12 --rhubarb "$RHUBARB_BIN"
       - name: Validate speaker motion and listener rest before rendering
         run: python validate_lipsync_timeline.py
       - name: Select a two-character dialogue preview
@@ -81,7 +82,12 @@ jobs:
           PY
         env:
           PREVIEW_FRAMES: ${{ env.PREVIEW_FRAMES }}
+      - name: Build human-review frame contact sheet
+        run: python inspect_pilot_frames.py
       - uses: actions/upload-artifact@v4
         with:
           name: rainbow-pilot-two-character
-          path: rainbow-pilot.mp4
+          path: |
+            rainbow-pilot.mp4
+            pilot-contact-sheet.jpg
+            pilot-frame-diagnostics.json
