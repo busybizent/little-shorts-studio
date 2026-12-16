@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Create a compact, human-inspectable contact sheet of the actual Blender frames.
+"""Create frame and face/mouth contact sheets from the actual Blender render.
 
-This is visual evidence, not an automatic lip-sync verdict. The frame-difference
-figures only detect whole-frame changes; a reviewer must inspect the mouth crops.
+Whole-frame differences are diagnostic only. The zoomed crops help a reviewer
+judge whether each speaker's mouth is visibly changing; they do not prove
+audio/viseme synchronisation by themselves.
 """
 from __future__ import annotations
 import json
@@ -13,12 +14,10 @@ frames_dir = Path("pilot_frames")
 files = sorted(frames_dir.glob("*.png"))
 if not files:
     raise SystemExit("No rendered PNG frames found")
-# Keep all frames when short; otherwise sample 24 evenly across the shot.
 count = min(24, len(files))
 indices = sorted({round(i * (len(files)-1) / max(1, count-1)) for i in range(count)})
 chosen = [files[i] for i in indices]
-thumb_w, thumb_h = 180, 320
-label_h, cols = 30, 4
+thumb_w, thumb_h, label_h, cols = 180, 320, 30, 4
 rows = (len(chosen) + cols - 1) // cols
 sheet = Image.new("RGB", (cols*thumb_w, rows*(thumb_h+label_h)), "#172033")
 draw = ImageDraw.Draw(sheet)
@@ -32,9 +31,7 @@ for slot, path in enumerate(chosen):
     x, y = (slot % cols)*thumb_w, (slot // cols)*(thumb_h+label_h)
     sheet.paste(frame, (x, y))
     number = int(path.stem)
-    draw.text((x+5, y+thumb_h+7), f"Frame {number}  |  {number/12:.2f}s", fill="white", font=font)
-    # Whole-frame mean absolute difference is deliberately labelled as such;
-    # it cannot establish mouth motion or audio synchronisation.
+    draw.text((x+5, y+thumb_h+7), f"Frame {number} | {number/12:.2f}s", fill="white", font=font)
     with Image.open(path) as source:
         current = source.convert("RGB").resize((96, 170))
     diff = None
@@ -46,11 +43,33 @@ for slot, path in enumerate(chosen):
                     "whole_frame_mean_abs_difference": diff})
     previous = current.copy()
 sheet.save("pilot-contact-sheet.jpg", quality=90)
+
+# The current fixed two-character camera keeps the faces within these regions.
+# Save paired, enlarged mouth crops for every sampled frame, including the
+# non-speaking listener, so reviewers can compare active articulation vs rest.
+crop_w, crop_h, crop_label = 220, 130, 24
+face_sheet = Image.new("RGB", (crop_w*2, len(chosen)*(crop_h+crop_label)), "#172033")
+fd = ImageDraw.Draw(face_sheet)
+for slot, path in enumerate(chosen):
+    with Image.open(path) as source:
+        frame = source.convert("RGB")
+        regions = [
+            ("Milo mouth", (205, 485, 325, 555)),
+            ("Pip mouth", (320, 490, 435, 560)),
+        ]
+        for col, (label, box) in enumerate(regions):
+            crop = frame.crop(box).resize((crop_w, crop_h), Image.Resampling.LANCZOS)
+            x, y = col*crop_w, slot*(crop_h+crop_label)
+            face_sheet.paste(crop, (x, y))
+            fd.text((x+5, y+crop_h+5), f"Frame {int(path.stem)} | {label}", fill="white", font=font)
+face_sheet.save("pilot-mouth-crops.jpg", quality=92)
+
 Path("pilot-frame-diagnostics.json").write_text(json.dumps({
     "sampled_frames": len(chosen),
     "total_rendered_frames": len(files),
     "fps": 12,
-    "warning": "Whole-frame differences are not mouth-specific and do not prove lip-sync.",
+    "warning": "Whole-frame differences and fixed face crops are review aids only; they do not prove lip-sync.",
+    "mouth_crop_regions_pixels": {"Milo": [205,485,325,555], "Pip": [320,490,435,560]},
     "frames": metrics
 }, indent=2) + "\n")
-print(f"Created contact sheet from {len(chosen)} of {len(files)} actual rendered frames.")
+print(f"Created full-frame and mouth-crop contact sheets from {len(chosen)} of {len(files)} rendered frames.")

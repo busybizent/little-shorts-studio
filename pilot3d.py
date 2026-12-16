@@ -166,7 +166,7 @@ for j,shot in enumerate(shots):
    # Keep those authored dimensions and apply viseme values as multipliers;
    # assigning cue values directly to Blender scale made mouths several times
    # larger than the muzzle and covered the characters' faces.
-   base_width, base_depth, base_height = ((.145, .035, .085) if speaker == 'Milo' else (.13, .035, .075))
+   base_width, base_depth, base_height = ((.19, .04, .14) if speaker == 'Milo' else (.18, .04, .13))
    # ball() already authored the mesh with base_width/base_depth/base_height
    # as its object scale. These values must therefore be multipliers, not a
    # second set of absolute dimensions (which squared the tiny scales and
