@@ -166,11 +166,12 @@ for j,shot in enumerate(shots):
    # Keep those authored dimensions and apply viseme values as multipliers;
    # assigning cue values directly to Blender scale made mouths several times
    # larger than the muzzle and covered the characters' faces.
-   base_width, base_depth, base_height = ((.29, .04, .205) if speaker == 'Milo' else (.28, .04, .195))
-   # ball() already authored the mesh with base_width/base_depth/base_height
-   # as its object scale. These values must therefore be multipliers, not a
-   # second set of absolute dimensions (which squared the tiny scales and
-   # flattened the mouth almost to zero).
+   # Preserve the actual object scales authored by ball(): Milo (.145,.035,.085),
+   # Pip (.13,.035,.075). The previous values (.29,.04,.205) were not the
+   # authored scales: replacing object.scale.z with base_height * opening
+   # made most visemes far too shallow (and the resting mouth nearly invisible).
+   # Use these true authored dimensions as the baseline for normalized cues.
+   base_width, base_depth, base_height = ((.145, .035, .085) if speaker == 'Milo' else (.13, .035, .075))
    tongue = cat_tongue if speaker == 'Milo' else dragon_tongue
    if active:
     # ball() stores the authored dimensions in object.scale. Multiply those
@@ -178,7 +179,7 @@ for j,shot in enumerate(shots):
     # normalized cue values, which would make the mouth oversized/flattened.
     obj.scale.x=base_width*cue['width']
     obj.scale.y=base_depth
-    obj.scale.z=base_height*max(.04, cue['opening'])
+    obj.scale.z=base_height*max(.12, cue['opening'])
     tongue.scale.z=.022*max(0.0, cue['opening'])
    else:
     # Listener keeps a subtle closed mouth and hides the tongue completely.
