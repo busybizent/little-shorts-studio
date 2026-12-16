@@ -11,7 +11,13 @@ font=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",6
 small=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",38)
 plots=[("a lost kite","asked a friend to help","Together they returned the kite.","Kindness makes a difference."),("a tiny seed","watered it every morning","A bright flower finally appeared.","Good things take patience."),("a tricky puzzle","tried one piece at a time","Soon the picture was complete.","Keep trying!"),("a lonely friend","invited them to play","They laughed together all afternoon.","Everyone deserves a friend."),("a basket of apples","shared them with friends","Everyone enjoyed a tasty snack.","Sharing brings joy.")]
 rng.shuffle(plots)
-for i,plot in enumerate(plots):
+# Keep the existing 2D workflow running, but do not scale output volume to five
+# shorts per day until the user has approved the quality gate. A deliberate
+# override is possible for a future, explicitly approved run.
+DAILY_SHORT_LIMIT = int(os.environ.get("DAILY_SHORT_LIMIT", "1"))
+if DAILY_SHORT_LIMIT < 1:
+ raise ValueError("DAILY_SHORT_LIMIT must be at least 1")
+for i,plot in enumerate(plots[:DAILY_SHORT_LIMIT]):
  name=rng.choice(["Milo","Luna","Pip","Nia","Toby"])
  lines=[f"Meet {name}, the little rabbit.",f"One day, {name} found {plot[0]}.",f"{name} {plot[1]}.",plot[2],plot[3]]
  parts=[]
