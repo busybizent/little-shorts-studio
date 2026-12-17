@@ -17,8 +17,8 @@ if not files:
 shots = json.loads(Path("pilot_timing.json").read_text())[:2]  # The render workflow intentionally outputs only the first two dialogue turns.
 lips = json.loads(Path("lipsync_frames.json").read_text())
 fps = int(lips["fps"])
-if fps != 12:
-    raise SystemExit(f"Expected 12 fps diagnostics, got {fps}")
+if fps != 24:
+    raise SystemExit(f"Expected 24 fps diagnostics, got {fps}")
 count = min(24, len(files))
 indices = sorted({round(i * (len(files)-1) / max(1, count-1)) for i in range(count)})
 chosen = [files[i] for i in indices]
