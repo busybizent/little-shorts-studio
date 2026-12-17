@@ -129,7 +129,7 @@ scene.view_settings.view_transform='Standard'
 scene.view_settings.look='Medium High Contrast'
 scene.view_settings.exposure=-0.55
 scene.render.resolution_x=540;scene.render.resolution_y=960
-scene.render.resolution_percentage=max(25,min(100,int(os.environ.get('PREVIEW_SCALE','100'))));scene.render.fps=12
+scene.render.resolution_percentage=max(25,min(100,int(os.environ.get('PREVIEW_SCALE','100'))));scene.render.fps=24
 scene.render.image_settings.file_format='PNG'
 import json
 shots=json.load(open('pilot_timing.json'))
@@ -142,7 +142,7 @@ for j,shot in enumerate(shots):
  if frame > preview_frames: break
  n=min(shot['frames'], preview_frames-frame+1)
  for k in range(n):
-  t=k/12
+  t=k/24
   root.location=(-.8+.12*sin(t*3),0,.05*abs(sin(t*5)))
   dragon.location=(.85,.15,.07*abs(sin(t*4)))
   root.rotation_euler.z=.12*sin(t*2);dragon.rotation_euler.z=-.12*sin(t*2);dragon.rotation_euler.y=.07*sin(t*3)
