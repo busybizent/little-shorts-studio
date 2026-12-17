@@ -21,11 +21,12 @@ for x in [-.25,.25]:
  ball('Muzzle',(x*.5,-.49,1.87),(.23,.15,.17),cream,root)
 ball('Nose',(0,-.64,1.98),(.11,.07,.07),pink,root)
 arms=[]
+tail_parts=[]
 for x in [-.58,.58]:
  arms.append(ball('Arm',(x,0,1.25),(.19,.2,.46),fur,root))
  ball('Foot',(x*.55,-.12,.38),(.25,.33,.23),cream,root)
 for k in range(8):
- ball('Tail',(0.46+k*.11,.32+k*.07,1.0+.065*k*k/2),(.15,.15,.18),fur,root)
+ tail_parts.append(ball('Tail',(0.46+k*.11,.32+k*.07,1.0+.065*k*k/2),(.15,.15,.18),fur,root))
 bpy.ops.mesh.primitive_plane_add(size=200);bpy.context.object.data.materials.append(grass)
 random.seed(7)
 for i in range(22):
@@ -56,7 +57,7 @@ add_surface_detail(blue,24,.10,.014,.68)
 add_surface_detail(cream,30,.07,.012,.76)
 dragon=bpy.data.objects.new('Dragon',None);bpy.context.collection.objects.link(dragon)
 ball('Dragon body',(0,0,.85),(.48,.38,.58),blue,dragon)
-ball('Dragon head',(0,0,1.65),(.55,.45,.48),blue,dragon)
+dragon_head=ball('Dragon head',(0,0,1.65),(.55,.45,.48),blue,dragon)
 for x in [-.23,.23]:
  ball('Dragon eye',(x,-.4,1.72),(.15,.09,.19),white,dragon)
  ball('Dragon pupil',(x,-.48,1.72),(.07,.04,.12),dark,dragon)
@@ -142,11 +143,25 @@ for j,shot in enumerate(shots):
  if frame > preview_frames: break
  n=min(shot['frames'], preview_frames-frame+1)
  for k in range(n):
-  t=k/24
-  root.location=(-.8+.12*sin(t*3),0,.05*abs(sin(t*5)))
-  dragon.location=(.85,.15,.07*abs(sin(t*4)))
-  root.rotation_euler.z=.12*sin(t*2);dragon.rotation_euler.z=-.12*sin(t*2);dragon.rotation_euler.y=.07*sin(t*3)
-  for i,a in enumerate(arms):a.rotation_euler.y=.35*sin(t*4+i*math.pi)
+  # Use the absolute scene clock so acting never snaps back to zero at a dialogue cut.
+  t=(frame-1)/24
+  beat=sin(t*4.2)
+  root.location=(-.8+.16*sin(t*1.7),0,.035*abs(sin(t*5.4)))
+  dragon.location=(.85+.11*sin(t*1.5+.7),.15,.045*abs(sin(t*4.6+.4)))
+  root.rotation_euler.z=.10*sin(t*1.8);dragon.rotation_euler.z=-.10*sin(t*1.6);dragon.rotation_euler.y=.06*sin(t*2.1)
+  # Dialogue-led acting: the speaker leans in and gestures; the listener turns
+  # toward them and gives a smaller anticipatory reaction rather than idling.
+  if shot['speaker']=='Milo':
+   head.rotation_euler.y=.07+.10*max(0,beat)
+   dragon_head.rotation_euler.y=-.04+.035*sin(t*2.2)
+   for i,a in enumerate(arms): a.rotation_euler.y=(.42 if i==0 else -.16)+.20*sin(t*5+i*math.pi)
+  else:
+   dragon_head.rotation_euler.y=.08+.12*max(0,beat)
+   head.rotation_euler.y=-.035+.035*sin(t*2.4)
+   for i,a in enumerate(arms): a.rotation_euler.y=.08+.07*sin(t*3+i*math.pi)
+  # A segmented tail wag gives both characters a secondary motion cue.
+  for i,part in enumerate(tail_parts):
+   part.rotation_euler.y=.10*sin(t*4.5-i*.34)*(1+i*.08)
   blink_phase=t%3.15
   blink=.08 if blink_phase<.11 else (.35 if blink_phase<.17 else 1.0)
   for eye in eye_parts: eye.scale.z=eye_base[eye.name]*blink
