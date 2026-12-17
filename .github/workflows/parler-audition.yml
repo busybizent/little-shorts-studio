@@ -1,0 +1,56 @@
+name: Parler Character Voice Audition
+on:
+  push:
+    paths:
+      - 'parler_audition.py'
+      - '.github/workflows/parler-audition.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: parler-character-voice-audition
+  cancel-in-progress: true
+jobs:
+  audition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU-only open-source inference dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install soundfile sentencepiece accelerate
+          pip install git+https://github.com/huggingface/parler-tts.git@d108732cd57788ec86bc857d99a6cabd66663d68
+      - name: Generate two same-script character samples
+        env:
+          HF_HOME: ${{ runner.temp }}/huggingface
+          TRANSFORMERS_NO_ADVISORY_WARNINGS: '1'
+        run: python parler_audition.py
+      - name: Validate WAV files and audition manifest
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import numpy as np
+          import soundfile as sf
+          root = Path("parler-audition")
+          manifest = json.loads((root / "manifest.json").read_text())
+          assert manifest["model_license"] == "Apache-2.0 per upstream model card"
+          assert len(manifest["samples"]) == 2
+          for item in manifest["samples"]:
+              path = root / item["file"]
+              audio, sr = sf.read(path)
+              assert sr == item["sample_rate"] and audio.ndim == 1
+              assert len(audio) > sr * 3 and np.isfinite(audio).all()
+              assert np.max(np.abs(audio)) > 0.01
+              print(f"PASS {path}: {len(audio)/sr:.2f}s, {sr}Hz")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: milo-pip-parler-mini-v1-audition
+          path: parler-audition/
+          if-no-files-found: error
