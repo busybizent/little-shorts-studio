@@ -26,14 +26,14 @@ for speaker,line in lines:
         for chunk in p(line,voice='af_heart' if speaker=='Milo' else 'am_michael',speed=.88)
     ])
     frames=max(168,int(np.ceil((len(speech)/sr+1)*24)))
-    sample_count=frames*1000
+    sample_count=int(np.ceil(frames*sr/24))
     padded=np.pad(speech,(0,max(0,sample_count-len(speech))))
     chunks.append(padded)
     for name in speaker_chunks:
         speaker_chunks[name].append(padded if name==speaker else np.zeros_like(padded))
     shots.append(dict(speaker=speaker,frames=frames))
     subs.append(f'{len(subs)+1}\n{stamp(elapsed)} --> {stamp(elapsed+frames/24-.2)}\n{speaker}: {line}\n')
-    elapsed+=frames/12
+    elapsed+=frames/24
 
 voice=np.concatenate(chunks)
 music=np.zeros_like(voice)

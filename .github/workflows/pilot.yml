@@ -73,7 +73,7 @@ jobs:
           p=json.load(open('pilot-probe.json'))
           v=next(s for s in p['streams'] if s['codec_type']=='video')
           a=next(s for s in p['streams'] if s['codec_type']=='audio')
-          expected=int(os.environ['PREVIEW_FRAMES'])/12
+          expected=int(os.environ['PREVIEW_FRAMES'])/24
           actual=float(p['format']['duration'])
           assert (v['width'],v['height']) == (540,960), (v['width'],v['height'])
           assert abs(actual-expected) < 0.25, (actual,expected)
