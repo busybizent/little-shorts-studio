@@ -19,12 +19,12 @@ TAKES = [
     {
         "character": "milo",
         "text": "Pip, wait! Did you see that? The rainbow was right over the Crystal Woods, and now... it's gone. Oh! Look at the little silver sparkles on the path. Maybe they're clues. I'm a tiny bit nervous, but I'm curious too. Will you come and help me?",
-        "description": "Jenna's voice is youthful, bright and light, with a slightly higher pitch and a playful, curious, animated delivery. She reacts with genuine surprise, then sounds warmly excited and gently reassuring. Natural conversational pacing, clear articulation, expressive pitch changes and small pauses. Very clear close-miked studio audio.",
+        "description": "A youthful, bright, light voice with a slightly higher pitch and a playful, curious, animated delivery. The character reacts with genuine surprise, then sounds warmly excited and gently reassuring. Natural conversational pacing, clear articulation, expressive pitch changes and small pauses. Very clear close-miked studio audio.",
     },
     {
         "character": "pip",
         "text": "I'm right beside you, Milo! Whoa, those sparkles are dancing. Let's follow them, but nice and slowly. Hmm... this flower is glowing! I wonder if it knows something. Don't worry, little friend; we'll work it out together. Ready? One careful step, then another!",
-        "description": "Gary's voice is friendly, energetic and warm, with a slightly lower, rounded pitch and a mischievous smile in the delivery. He sounds lively and encouraging, with a playful reaction to surprises and a reassuring finish. Natural conversational pacing, clear articulation, expressive pitch changes and small pauses. Very clear close-miked studio audio.",
+        "description": "A friendly, energetic, warm voice with a slightly lower, rounded pitch and a mischievous smile in the delivery. The character sounds lively and encouraging, with a playful reaction to surprises and a reassuring finish. Natural conversational pacing, clear articulation, expressive pitch changes and small pauses. Very clear close-miked studio audio.",
     },
 ]
 
@@ -51,7 +51,7 @@ def main():
                 prompt_input_ids=prompt,
                 do_sample=True,
                 temperature=1.0,
-                guidance_scale=2.0,
+                guidance_scale=1.0,  # Disable classifier-free guidance to avoid incompatible unconditional DAC path.
             ).cpu().numpy().squeeze()
         if audio.ndim != 1 or not np.isfinite(audio).all() or np.max(np.abs(audio)) < 0.01:
             raise RuntimeError(f"Invalid generated audio for {take['character']}")
