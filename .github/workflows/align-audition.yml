@@ -1,0 +1,42 @@
+name: V3 audition lip alignment
+on:
+  push:
+    branches: ['v3/matched-audition']
+    paths: ['scripts/align_audition.py', '.github/workflows/align-audition.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: v3-audition-alignment
+  cancel-in-progress: false
+jobs:
+  align:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: matched-parler
+          run-id: 50279268223
+          github-token: ${{ github.token }}
+          path: input
+      - name: Install Rhubarb
+        run: |
+          curl --fail --location --retry 3 https://github.com/DanielSWolf/rhubarb-lip-sync/releases/download/v1.13.0/Rhubarb-Lip-Sync-1.13.0-Linux.zip -o /tmp/rhubarb.zip
+          unzip -q /tmp/rhubarb.zip -d /tmp/rhubarb
+          binary=$(find /tmp/rhubarb -type f -name rhubarb -print -quit)
+          test -n "$binary"
+          chmod +x "$binary"
+          echo "RHUBARB=$binary" >> "$GITHUB_ENV"
+      - name: Align existing recordings
+        run: |
+          report=$(find input -type f -name report.json -print -quit)
+          test -n "$report"
+          python3 scripts/align_audition.py "$(dirname "$report")" alignment --rhubarb "$RHUBARB"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v3-parler-mouth-cues
+          path: alignment/
+          if-no-files-found: error
+          retention-days: 14
