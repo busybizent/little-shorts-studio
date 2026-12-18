@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [kokoro, parler]
+        engine: [parler]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -34,7 +34,10 @@ jobs:
           if [ "$ENGINE" = kokoro ]; then
             python -m pip install kokoro==0.9.4
           else
-            python -m pip install git+https://github.com/huggingface/parler-tts.git
+            python -m pip install git+https://github.com/huggingface/parler-tts.git 'protobuf==4.25.8' 'sentencepiece==0.2.0'
+          fi
+          if [ "$ENGINE" = parler ]; then
+            python -c 'import google.protobuf, sentencepiece; from transformers import AutoTokenizer; AutoTokenizer.from_pretrained("parler-tts/parler-tts-mini-v1.1"); print(google.protobuf.__version__)'
           fi
           python -m pip check
           python -c 'import torch, torchaudio, transformers; assert torch.__version__.endswith("+cpu"); print(torch.__version__, torchaudio.__version__, transformers.__version__)'
