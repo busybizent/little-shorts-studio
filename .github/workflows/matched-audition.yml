@@ -27,13 +27,17 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y espeak-ng libsndfile1 ffmpeg
-          python -m pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+          printf '%s\n' 'torch==2.5.1' 'torchaudio==2.5.1' 'transformers==4.46.1' 'numpy<2' > /tmp/audition-constraints.txt
+          export PIP_CONSTRAINT=/tmp/audition-constraints.txt
           python -m pip install soundfile numpy
           if [ "$ENGINE" = kokoro ]; then
             python -m pip install kokoro==0.9.4
           else
             python -m pip install git+https://github.com/huggingface/parler-tts.git
           fi
+          python -m pip check
+          python -c 'import torch, torchaudio, transformers; assert torch.__version__.endswith("+cpu"); print(torch.__version__, torchaudio.__version__, transformers.__version__)'
           mkdir -p auditions/matched
           python -m pip freeze > auditions/matched/dependencies.txt
       - name: Generate matched samples
