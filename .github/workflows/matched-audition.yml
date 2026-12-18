@@ -1,0 +1,54 @@
+name: V3 matched voice audition
+on:
+  push:
+    branches: ['v3/matched-audition']
+    paths: ['scripts/matched_audition.py', '.github/workflows/matched-audition.yml']
+permissions:
+  contents: read
+concurrency:
+  group: matched-voice-audition
+  cancel-in-progress: false
+jobs:
+  audition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [kokoro, parler]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU dependencies
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y espeak-ng libsndfile1 ffmpeg
+          python -m pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install soundfile numpy
+          if [ "$ENGINE" = kokoro ]; then
+            python -m pip install kokoro==0.9.4
+          else
+            python -m pip install git+https://github.com/huggingface/parler-tts.git
+          fi
+          mkdir -p auditions/matched
+          python -m pip freeze > auditions/matched/dependencies.txt
+      - name: Generate matched samples
+        env:
+          ENGINE: ${{ matrix.engine }}
+          CUDA_VISIBLE_DEVICES: ''
+        run: python scripts/matched_audition.py "$ENGINE"
+      - name: Decode all samples
+        run: |
+          for f in auditions/matched/*/*.wav; do
+            ffmpeg -v error -xerror -i "$f" -f null -
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: matched-${{ matrix.engine }}
+          path: auditions/matched/
+          if-no-files-found: error
+          retention-days: 14
