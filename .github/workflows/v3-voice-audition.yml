@@ -19,8 +19,10 @@ jobs:
           python-version: '3.11'
       - run: sudo apt-get update && sudo apt-get install -y espeak-ng
       - run: |
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
           pip install kokoro==0.9.4 soundfile numpy
+          pip uninstall -y spacy-curated-transformers curated-transformers
+          python -c "import torch; assert hasattr(torch.jit, 'script')"
       - run: python v3/voice_audition.py
       - uses: actions/upload-artifact@v4
         with:
