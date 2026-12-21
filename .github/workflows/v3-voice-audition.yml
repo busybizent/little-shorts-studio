@@ -1,0 +1,30 @@
+name: V3 voice audition
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/v3-voice-audition.yml'
+      - 'v3/voice_audition.py'
+permissions:
+  contents: read
+jobs:
+  audition:
+    if: ${{ github.event.repository.private == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y espeak-ng
+      - run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install kokoro==0.9.4 soundfile numpy
+      - run: python v3/voice_audition.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v3-kokoro-audition
+          path: v3-audition/
+          if-no-files-found: error
+          retention-days: 7
