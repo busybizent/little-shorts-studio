@@ -1,0 +1,55 @@
+name: V3 viseme audition
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/v3-viseme-audition.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  align:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: '17492308067'
+          run-id: '50928563128'
+          github-token: ${{ github.token }}
+          path: audition
+      - name: Install Rhubarb
+        run: |
+          curl -fsSL https://github.com/DanielSWolf/rhubarb-lip-sync/releases/download/v1.13.0/Rhubarb-Lip-Sync-1.13.0-Linux.zip -o /tmp/rhubarb.zip
+          unzip -q /tmp/rhubarb.zip -d /tmp/rhubarb
+          find /tmp/rhubarb -name rhubarb -type f -exec chmod +x {} \;
+      - name: Align each speaker separately
+        run: |
+          export RHUBARB="$(find /tmp/rhubarb -name rhubarb -type f | head -1)"
+          python - <<'PY'
+          import json, os, pathlib, subprocess, wave
+          root = pathlib.Path('audition')
+          out = pathlib.Path('v3-visemes')
+          out.mkdir()
+          manifest = json.loads(next(root.rglob('manifest.json')).read_text())
+          for item in manifest:
+              wav = next(root.rglob(item['file']))
+              target = out / (wav.stem + '.json')
+              transcript = out / (wav.stem + '.txt')
+              transcript.write_text(item['text'])
+              subprocess.run([os.environ['RHUBARB'], '-f', 'json', '-d', str(transcript), '-o', str(target), str(wav)], check=True)
+              cues = json.loads(target.read_text())['mouthCues']
+              with wave.open(str(wav)) as w:
+                  duration = w.getnframes()/w.getframerate()
+              assert cues and all(0 <= c['start'] <= c['end'] <= duration + .05 for c in cues)
+              assert all(a['end'] <= b['start'] + .001 for a,b in zip(cues,cues[1:]))
+              item['mouth_cues'] = target.name
+              item['listener_mouth'] = 'X'
+          (out/'manifest.json').write_text(json.dumps(manifest, indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v3-viseme-audition
+          path: v3-visemes
+          if-no-files-found: error
